@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MaizeGDB Pangenome Browser</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300&family=Source+Code+Pro:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blue-dark:   #213a87;
+      --green-mid:    #2d6a2d;
+      --green-light:  #4a8f4a;
+      --green-pale:   #e8f2e8;
+      --green-mist:   #f2f7f2;
+      --gold:         #c8922a;
+      --gold-light:   #f0d080;
+      --text:         #1a2a1a;
+      --text-mid:     #445544;
+      --text-light:   #7a8f7a;
+      --border:       #c8d8c0;
+      --white:        #ffffff;
+      --shadow:       rgba(29,77,29,0.10);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--green-mist);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--blue-dark);
+      color: white;
+      padding: 0 40px;
+      display: flex;
+      align-items: stretch;
+      border-bottom: 3px solid var(--gold);
+      position: relative;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 0;
+      border-right: 1px solid rgba(255,255,255,0.15);
+      padding-right: 28px;
+      margin-right: 28px;
+    }
+
+    .header-title h1 {
+      font-family: 'Source Serif 4', serif;
+      font-weight: 600;
+      font-size: 1.25rem;
+      color: white;
+      line-height: 1.2;
+    }
+
+    .header-title p {
+      font-size: 0.78rem;
+      color: var(--gold-light);
+      margin-top: 2px;
+      font-weight: 300;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: auto;
+    }
+
+    nav a {
+      color: rgba(255,255,255,0.75);
+      text-decoration: none;
+      font-size: 0.82rem;
+      padding: 6px 14px;
+      border-radius: 4px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    nav a:hover { background: rgba(255,255,255,0.1); color: white; }
+    nav a.faq-active { background: rgba(200,146,42,0.25); color: var(--gold-light); }
+
+    /* ── FAQ button position fine-tuning ──────────────────────────────────────
+       Adjust margin-top  to move up (-) or down (+) relative to the MaizeGDB logo
+       Adjust margin-left to increase (+) or decrease (-) gap from the logo     */
+    nav a.faq-btn {
+      margin-top:  22px;   /* ← adjust vertical position   */
+      margin-left: 20px;  /* ← adjust gap from logo       */
+    }
+
+    /* ── FAQ PANEL ── */
+    .faq-content {
+      max-width: 860px;
+      padding: 32px 8px 60px;
+    }
+
+    .faq-content h2 {
+      font-family: 'Source Serif 4', serif;
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: var(--green-dark);
+      margin-bottom: 24px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .faq-section {
+      margin-bottom: 32px;
+    }
+
+    .faq-section h3 {
+      font-family: 'Source Serif 4', serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--green-dark);
+      margin-bottom: 10px;
+      padding-left: 10px;
+      border-left: 3px solid var(--gold);
+    }
+
+    .faq-section p, .faq-section li {
+      font-size: 0.88rem;
+      color: var(--text-mid);
+      line-height: 1.7;
+    }
+
+    .faq-section ul {
+      padding-left: 20px;
+      margin-top: 6px;
+    }
+
+    .faq-section li { margin-bottom: 4px; }
+
+    .faq-section a { color: var(--green-mid); }
+    .faq-section a:hover { text-decoration: underline; }
+
+    .faq-ack {
+      background: var(--green-pale);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-size: 0.85rem;
+      color: var(--text-mid);
+      line-height: 1.7;
+    }
+
+    /* ── HERO BAND ── */
+    .hero {
+      background: linear-gradient(135deg, var(--blue-dark) 0%, var(--green-mid) 60%, var(--green-light) 100%);
+      padding: 12px 40px 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .hero-inner {
+      max-width: 860px;
+      position: relative;
+    }
+
+    .hero h2 {
+      font-family: 'Source Serif 4', serif;
+      font-size: 2rem;
+      font-weight: 300;
+      color: white;
+      line-height: 1.3;
+      margin-bottom: 10px;
+    }
+
+    .hero h2 em { font-style: italic; color: var(--gold-light); }
+
+    .hero p {
+      color: rgba(255,255,255,0.72);
+      font-size: 0.9rem;
+      max-width: 580px;
+      line-height: 1.1;  /* ← row spacing: increase/decrease to adjust */
+      font-weight: 300;
+    }
+
+    /* ── PAGE LAYOUT: sidebar query + main results ── */
+    .page-body {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+    }
+
+    /* ── QUERY SIDEBAR ── */
+    .query-sidebar {
+      width: 340px;
+      min-width: 300px;
+      flex-shrink: 0;
+      padding: 28px 20px 60px 24px;
+      border-right: 1px solid var(--border);
+      background: var(--green-mist);
+      position: sticky;
+      top: 0;
+      max-height: 100vh;
+      overflow-y: auto;
+    }
+
+    /* ── RESULTS AREA ── */
+    .results-area {
+      flex: 1;
+      padding: 28px 24px 60px;
+      min-width: 0;
+    }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 80px 40px;
+      color: var(--text-light);
+      text-align: center;
+    }
+
+    .empty-state .icon { font-size: 3rem; opacity: 0.4; }
+
+    .empty-state p {
+      font-size: 0.9rem;
+      max-width: 320px;
+      line-height: 1.6;
+    }
+
+    /* ── RESULTS TABS BAR ── */
+    .results-tabs-bar {
+      display: none;   /* shown once first job runs */
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 20px;
+      gap: 0;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .results-tabs-bar.visible { display: flex; }
+
+    .result-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 18px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-mid);
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .result-tab-btn:hover { color: var(--blue-dark); }
+
+    .result-tab-btn.active {
+      color: var(--blue-dark);
+      border-bottom-color: var(--gold);
+      font-weight: 600;
+    }
+
+    .result-tab-btn .tab-close {
+      font-size: 0.9rem;
+      opacity: 0.45;
+      margin-left: 2px;
+      line-height: 1;
+    }
+
+    .result-tab-btn .tab-close:hover { opacity: 1; }
+
+    /* ── RESULT PANELS ── */
+    .result-panel { display: none; }
+    .result-panel.active { display: block; }
+
+    /* ── RESULTS METADATA BAND ── */
+    .results-band {
+      background: var(--green-mid);
+      padding: 12px 20px;
+      border-radius: 8px 8px 0 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 0;
+    }
+
+    .results-band h2 {
+      font-family: 'Source Serif 4', serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: white;
+    }
+
+    .locus-chip {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 5px;
+      padding: 3px 10px;
+      font-family: 'Source Code Pro', monospace;
+      font-size: 0.82rem;
+      color: var(--gold-light);
+    }
+
+    .meta-chips {
+      margin-left: auto;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .meta-chip {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 0.73rem;
+      color: rgba(255,255,255,0.72);
+    }
+
+    .meta-chip span { color: white; font-weight: 500; }
+
+    /* ── PANEL STACK (images + jbrowse) ── */
+    .panel-stack {
+      max-width: 100%;      /* never overflow the results area */
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      overflow: hidden;
+      box-shadow: 0 1px 8px var(--shadow);
+    }
+
+    .img-panel { background: white; }
+
+    .img-panel img {
+      display: block;
+      width: 100%;          /* fill whatever width panel-stack is set to */
+      height: auto;
+    }
+
+    .img-mirror-v { transform: scaleY(-1); }
+
+    iframe {
+      display: block;
+      width: 100%;          /* fill panel-stack width */
+      height: 340px;
+      border: none;
+      margin-bottom: 0;
+    }
+
+    /* Plotly iframe — taller to show full figure, no bottom gap */
+    iframe[id^="plotly-iframe-"] {
+      height: 500px;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    /* JBrowse iframe — sits flush below Plotly */
+    iframe[id^="jbrowse-iframe-"] {
+      margin-top: 0;
+    }
+
+    /* Pad JBrowse and odgi PNG to align with Plotly's internal plot area.
+       Left 120px = Plotly left margin (y-axis label space)
+       Right 30px = Plotly right margin
+       The Plotly iframe itself is NOT padded — it handles its own margins internally. */
+    iframe[id^="jbrowse-iframe-"],
+    img[id^="mainimg-"] {
+      padding-left:  120px;
+      padding-right: 30px;
+      box-sizing: border-box;
+    }
+
+    /* ── INNER TABS (Pangenome View / Statistics) ── */
+    .inner-panel        { display: none; }
+    .inner-panel.active { display: block; }
+
+    .inner-tabs-bar {
+      display: flex;
+      border-bottom: 2px solid var(--border);
+      margin-top: 14px;
+      margin-bottom: 0;
+    }
+
+    .inner-tab-btn {
+      padding: 8px 20px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-mid);
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .inner-tab-btn:hover { color: var(--green-dark); }
+
+    .inner-tab-btn.active {
+      color: var(--green-dark);
+      border-bottom-color: var(--gold);
+      font-weight: 600;
+    }
+
+
+    /* ── PANEL LABELS (narrow header above each panel) ── */
+    .panel-label {
+      background: var(--green-pale);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 4px 14px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-mid);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .panel-label:first-child { border-top: none; }
+
+    /* ── IMAGE LABELS ── */
+    .img-label {
+      background: var(--green-pale);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 14px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-mid);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    /* ── DOWNLOAD BUTTONS ── */
+    .download-row {
+      display: flex;
+      gap: 10px;
+      margin: 14px 0 10px;
+    }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--green-mid);
+      text-decoration: none;
+      padding: 7px 14px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: white;
+      transition: background 0.12s;
+    }
+
+    .btn-download:hover { background: var(--green-pale); }
+
+    /* ── SECTION LABEL ── */
+    .section-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      margin-top: 4px;
+    }
+
+    .section-label h3 {
+      font-family: 'Source Serif 4', serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--blue-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── NOT-FOUND STATE ── */
+    .no-images {
+      background: #fffdf0;
+      border: 1px solid #e8d88a;
+      border-radius: 8px;
+      padding: 24px 28px;
+      font-size: 0.85rem;
+      color: #706040;
+    }
+
+    /* ── FORM CARD ── */
+    .form-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 2px 16px var(--shadow);
+      overflow: hidden;
+    }
+
+    .form-card-header {
+      background: var(--green-pale);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .form-card-header h3 {
+      font-family: 'Source Serif 4', serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--blue-dark);
+    }
+
+    .step-badge {
+      background: var(--green-mid);
+      color: white;
+      font-size: 0.7rem;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .form-body {
+      padding: 20px 20px 24px;
+      display: grid;
+      gap: 20px;
+    }
+
+    /* ── FIELD GROUPS ── */
+    .field-group { display: grid; gap: 6px; }
+
+    .field-group label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-mid);
+      letter-spacing: 0.2px;
+      text-transform: uppercase;
+    }
+
+    .field-group label span.required { color: var(--gold); margin-left: 3px; }
+
+    .field-group .hint {
+      font-size: 0.75rem;
+      color: var(--text-light);
+      margin-top: -2px;
+    }
+
+    select, input[type="text"] {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      color: var(--text);
+      background: white;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      outline: none;
+    }
+
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' viewBox='0 0 12 8'%3E%3Cpath stroke='%234a8f4a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 36px;
+    }
+
+    select:focus, input[type="text"]:focus {
+      border-color: var(--green-mid);
+      box-shadow: 0 0 0 3px rgba(45,106,45,0.12);
+    }
+
+
+        /* ── COORDINATE INPUT ROW ── */
+    .coord-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+    /* ── QUERY TYPE TOGGLE ── */
+    .query-toggle { display: flex; gap: 6px; }
+
+    .query-tab {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-mid);
+      transition: all 0.15s;
+      background: white;
+    }
+
+    .query-tab.active {
+      border-color: var(--green-mid);
+      background: var(--green-pale);
+      color: var(--blue-dark);
+    }
+
+    .query-panel { display: none; }
+    .query-panel.visible { display: grid; gap: 12px; }
+
+    /* ── SUBMIT ── */
+    .submit-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-run {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 500;
+      background: var(--green-mid);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 24px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .btn-run:hover { background: var(--blue-dark); }
+    .btn-run:active { transform: scale(0.98); }
+    .btn-run .arrow { font-size: 1rem; transition: transform 0.15s; }
+    .btn-run:hover .arrow { transform: translateX(3px); }
+
+    .submit-hint {
+      font-size: 0.75rem;
+      color: var(--text-light);
+      text-align: center;
+    }
+
+    /* ── ERROR MESSAGE ── */
+    .error-msg {
+      display: none;
+      background: #fff3f3;
+      border: 1px solid #f0b0b0;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: #c03030;
+    }
+
+    .error-msg.visible { display: block; }
+
+    /* ── LOADING OVERLAY ── */
+    #loading-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(29,77,29,0.85);
+      z-index: 9999;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    #loading-overlay.visible { display: flex; }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 3px solid rgba(255,255,255,0.2);
+      border-top-color: var(--gold-light);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text {
+      color: white;
+      font-family: 'Source Serif 4', serif;
+      font-size: 1.05rem;
+      font-weight: 300;
+    }
+
+    .loading-sub {
+      color: rgba(255,255,255,0.55);
+      font-size: 0.8rem;
+      margin-top: -10px;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--blue-dark);
+      color: rgba(255,255,255,0.55);
+      font-size: 0.76rem;
+      text-align: center;
+      padding: 18px 24px;
+      border-top: 2px solid var(--gold);
+    }
+
+    footer a { color: var(--gold-light); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    /* ── ZOOM DRILL BUTTON ── */
+    .zoom-drill-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      background: #eef2ff;
+      border-top: 1px solid #c5ceee;
+      font-size: 0.8rem;
+      color: var(--blue-dark);
+      flex-wrap: wrap;
+    }
+    .zoom-drill-bar.visible { display: flex; }
+    .zoom-drill-label {
+      font-family: 'Source Code Pro', monospace;
+      font-size: 0.78rem;
+      color: var(--blue-dark);
+      font-weight: 500;
+    }
+    .btn-zoom-run {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: white;
+      background: var(--blue-dark);
+      border: none;
+      border-radius: 5px;
+      padding: 5px 13px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .btn-zoom-run:hover { background: var(--green-mid); }
+    .zoom-drill-hint {
+      font-size: 0.72rem;
+      color: var(--text-light);
+    }
+
+    /* ── SHARE BUTTON & TOAST ── */
+    .btn-share {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--blue-dark);
+      padding: 7px 14px;
+      border: 1px solid var(--blue-dark);
+      border-radius: 5px;
+      background: white;
+      cursor: pointer;
+      transition: background 0.12s;
+      text-decoration: none;
+    }
+    .btn-share:hover { background: #e8ecf8; }
+
+    .share-toast {
+      display: none;
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--blue-dark);
+      color: white;
+      font-size: 0.82rem;
+      padding: 10px 22px;
+      border-radius: 6px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+      z-index: 9998;
+      white-space: nowrap;
+    }
+    .share-toast.visible { display: block; }
+
+    /* ── PATH LEGEND ── */
+    .stack-with-legend {
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+    }
+    .stack-with-legend .panel-stack {
+      flex: 1;
+      min-width: 0;
+    }
+    .path-legend {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      border-left: none;
+      border-radius: 0 0 8px 0;
+      background: white;
+      overflow-y: auto;
+      font-family: 'Source Code Pro', monospace;
+      font-size: 0.62rem;
+      color: var(--text-mid);
+    }
+    .path-legend-title {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-light);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 8px 10px 6px;
+      border-bottom: 1px solid var(--border);
+      background: var(--green-pale);
+      position: sticky;
+      top: 0;
+    }
+    .path-legend-inner {
+      padding: 4px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 0px;
+    }
+    .path-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 1px;
+      border-radius: 2px;
+      white-space: nowrap;
+      font-size: 0.62rem;
+    }
+
+    .path-legend-index {
+      color: var(--text-light);
+      font-size: 0.58rem;
+      min-width: 16px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-brand">
+    <img src="images/odgi_logo.png"
+         alt="Pangenome graph"
+         width="60" height="40"
+         style="border-radius: 4px;"
+         onerror="this.style.display='none'">
+    <div class="header-title">
+      <h1>MaizeGDB Pangenome</h1>
+      <p>Structural variation &amp; comparative genomics browser</p>
+    </div>
+  </div>
+  <nav>
+    <a href="https://www.maizegdb.org" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">
+      <img src="images/maizegdb_whitelogo.png" alt="MaizeGDB" height="60" style="vertical-align:middle">
+    </a>
+    <a class="faq-btn" href="#" onclick="showFAQ(); return false;">FAQ</a>
+  </nav>
+</header>
+
+<div class="hero">
+  <div class="hero-inner">
+    <h2>Explore <em>Zea</em> graph pangenome variation</h2>
+    <p>Visualize structural and sequence variation across Zea genomes at MaizeGDB.
+       Enter a gene model ID or genomic coordinates to generate an odgi pangenome image and genome browser view.</p>
+  </div>
+</div>
+
+<div class="page-body">
+
+  <!-- ── QUERY SIDEBAR ── -->
+  <aside class="query-sidebar">
+
+    <div class="form-card">
+      <div class="form-card-header">
+        <span class="step-badge">Query</span>
+        <h3>Visualization Parameters</h3>
+      </div>
+
+      <div class="form-body">
+
+
+
+        <!-- Pangenome selection -->
+        <div class="field-group">
+          <label>Pangenome <span class="required">*</span></label>
+          <span class="hint">Select a pangenome assembly</span>
+          <select id="pangenome-select">
+            <option value="">— Select a pangenome —</option>
+            <option value="NAM">NAM Pangenome (26 genomes)</option>
+            <option value="PAN2">Other Pangenome (coming soon)</option>
+          </select>
+        </div>
+
+        <!-- Query type toggle -->
+        <div class="field-group">
+          <label>Query type <span class="required">*</span></label>
+          <div class="query-toggle">
+            <div class="query-tab active" id="tab-gene" onclick="switchQueryTab('gene')">
+              <span>🧬</span> Gene model
+            </div>
+            <div class="query-tab" id="tab-coords" onclick="switchQueryTab('coords')">
+              <span>📍</span> Coordinates
+            </div>
+          </div>
+        </div>
+
+        <!-- Gene model panel -->
+        <div class="query-panel visible" id="panel-gene">
+          <div class="field-group">
+            <label>B73 Gene model ID <span class="required">*</span></label>
+            <span class="hint">e.g. Zm00001eb332160</span>
+            <input type="text" id="gene-id-input" placeholder="Zm00001eb______" spellcheck="false">
+          </div>
+        </div>
+
+        <!-- Coordinates panel -->
+        <div class="query-panel" id="panel-coords">
+          <div class="field-group">
+            <label>Genomic coordinates <span class="required">*</span></label>
+            <span class="hint">Span must be ≤ 10,000 bp</span>
+            <div class="coord-row">
+              <input type="text" id="coord-chr"   placeholder="chr1"      spellcheck="false">
+              <input type="text" id="coord-start" placeholder="Start"     spellcheck="false">
+              <input type="text" id="coord-stop"  placeholder="Stop"      spellcheck="false">
+            </div>
+          </div>
+        </div>
+
+        <!-- Error message -->
+        <div class="error-msg" id="error-msg"></div>
+
+        <!-- Submit -->
+        <div class="submit-row">
+          <button class="btn-run" onclick="submitJob()">
+            Run pangenome <span class="arrow">→</span>
+          </button>
+          <span class="submit-hint">Results appear as a new tab below. Runtime ~30–120 s.</span>
+        </div>
+
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ── RESULTS AREA ── -->
+  <div class="results-area">
+
+    <!-- Tab bar — hidden until first job -->
+    <div class="results-tabs-bar" id="results-tabs-bar"></div>
+
+    <!-- Tab panels container -->
+    <div id="results-panels">
+
+      <!-- Empty state shown before any job runs -->
+      <div class="empty-state" id="empty-state">
+        <img src="images/schema.png" alt="How to use the MaizeGDB Pangenome Browser"
+             style="width:700px;max-width:100%;height:auto;display:block;
+                    margin-top:0px;    /* ← adjust top position  */
+                    margin-left:0px;  /* ← adjust left position */
+                    margin-right:auto">
+      </div>
+
+      <!-- FAQ panel — toggled by nav button, lives as a permanent hidden panel -->
+      <div class="result-panel" id="faq-panel">
+        <div class="faq-content">
+          <h2>Frequently Asked Questions</h2>
+
+          <div class="faq-section">
+            <h3>What is the MaizeGDB Pangenome Browser?</h3>
+            <p>The MaizeGDB Pangenome Browser is a visualization tool
+            for exploring structural and sequence variation across
+            maize pangenomes. It generates pangenome graph images
+            using <a href="https://github.com/pangenome/odgi"
+            target="_blank" rel="noopener">odgi</a>, <a href="https://github.com/vgteam/vg"
+            target="_blank" rel="noopener">vg</a>, and <a href="https://plotly.com/"
+            target="_blank" rel="noopener">Plotly</a> and integrates with the MaizeGDB JBrowse genome browser for gene model and annotation context.</p>
+          </div>
+
+        <img src="images/schema.png" alt="How to use the MaizeGDB Pangenome Browser"
+             style="width:700px;max-width:100%;height:auto;display:block;
+                    margin-top:0px;    /* ← adjust top position  */
+                    margin-left:0px;  /* ← adjust left position */
+                    margin-right:auto">
+
+          <div class="faq-section">
+            <h3>How do I run a query?</h3>
+            <ul>
+              <li><strong>Gene model ID:</strong> Enter a maize gene model ID (e.g. <code>Zm00001eb020860</code>) in the Gene model ID field. The tool will automatically resolve genomic coordinates.</li>
+              <li><strong>Genomic coordinates:</strong> Enter a chromosome ID (e.g. <code>chr1</code>), start, and stop position. Coordinate spans must be ≤ 10,000 bp.</li>
+              <li>Select a pangenome, then click <strong>Run pangenome</strong> to generate the visualization.</li>
+            </ul>
+          </div>
+
+          <div class="faq-section">
+            <h3>What do the output images show?</h3>
+            <ul>
+              <li><strong>Pangenome graph:</strong> An odgi visualization
+            of the sorted, full graph pangenome. Where present, the merged CDSs and UTRs in the subgraph space are also shown.</li>
+              <li><strong>Interactive Plotly-rendered untangled graph
+            pangenome:</strong> An interactive visualization of the
+            pangnome graph shown in the odgi view, except untangled,
+            which deconvolutes paths relative to the reference. <i>odgi
+            untangle</i> segments paths into linear segments by breaking
+            these segments where the paths loop back on themselves. This
+            makes it easier to refer the paths to the linear reference
+            genome. Note that this deconvolution generates a graph
+            pangenome image that can differ from the odgi "tangled"
+            image. In this view, all genomes (or paths) are shown, but
+            those that have missing data due to deletions or other
+            reasons are left blank. 
+               <ul>
+		<li>Alignment blocks between the reference (bottom)
+            and full pangenome shows insertions relative to the
+            reference genome. This alignment is useful when comparing
+            the Plotly pangenome graph with the JBrowse view of the
+            reference genome below it. </li>
+		<li>Where present, the merged CDSs and UTRs in the subgraph space are also shown.</li>
+                <li>Users can click on any of the genome bars in the Plotly subgraph to navigate to the JBrowse instance of that section of the genome, where available. The bars are subdivided into alignment blocks; clicking a specific block will take the user to a highlighted region in that genome's JBrowse that approximates that block in the Plotly subgraph.</li>
+                <li>Genome bars with black hatching indicate regions of inversion relative to the reference genome.</li>
+                <li>Below the Plotly subgraph view is a scale that shows the local pangenome coordinates at the top vs the reference genomic coordinates at the bottom. This functionality connects the graph pangenome to the linear reference genome coordinates for direct analyses of gene models or other regions of interest.</li>
+               </ul>
+</li>
+              <li><strong>JBrowse view:</strong> The JBrowse view of
+            the reference genomic coordinates in the Plotly
+            visualization, plus default tracks of the official
+            reference gene model annotation, snpEff-predicted
+            high/moderate effects on nearby gene models, transposable
+            element annotations, and unmethylated regions (UMRs).</li>
+              <li><strong>Statistics tab:</strong> The Statistics tab includes a number of statistics that users of graph pangenomes might find useful, such as the number of nodes, the number of edges, the number of haplotype (i.e. genome) paths, as well as bar charts for mean node degree for each genome and mean path depth. Below this is a visualization of variants in each genome within the selected locus.</li>
+   
+            </ul>
+          </div>
+
+          <div class="faq-section">
+            <h3>Why isn't my region showing up?</h3>
+            <ul>
+              <li><strong>Complex structural region:</strong> In some complex genomic regions near large indels, transposon clusters, or high divergence sequence, only the reference path exists, and therefore a pangenomic image can't be generated. Please cross-reference your locus in MaizeGDB JBrowse or JBrowse2 instances <a href="https://maizegdb.org/genomebrowser" target="_blank" rel="noopener">here</a>, or if you've entered a gene model, check its pan-gene status at the MaizeGDB pan-gene center <a href="https://maizegdb.org/pan_gene_center/pan_gene" target="_blank" rel="noopener">here</a>.</li>
+              <li><strong>No variant data shown in the Statistics panel:</strong> There are two reasons this can happen:
+<ul>
+<li>No variants detected: All haplotypes in the pangenome graph are identical to the reference in this region. This can occur in highly conserved genes or regions under strong purifying selection.</li>
+<li>Region too structurally complex for variant calling: The tool uses vg deconstruct to call variants by deconstructing the pangenome graph against the reference path. In regions with extreme structural variation — such as large presence/absence variants, highly diverged sequences, or transposable element clusters — vg deconstruct may not be able to resolve variants. This does not mean the region is absent of pangenomic data or variants; it means the structural differences are too complex to represent as simple SNPs, insertions, or deletions relative to the reference. Sometimes zooming into a less complex region in the subgraph and then re-running the analysis (see 4.b in the image above) will generate a vcf for the zoomed region. </li> 
+</li>
+</ul>
+In either case, the other panels (the odgi image, the interactive Plotly view, and the depth/degree statistics) will still reflect the pangenome structure of the region. </li>
+            </ul>
+          </div>
+
+          <div class="faq-section">
+            <h3>What files can I download?</h3>
+            <ul>
+              <li><strong>odgi pangenome PNG image:</strong> The odgi
+            pangenome image can be downloaded individually using the download button abovel.</li>
+              <li><strong>GFA graph:</strong> The pangenome graph in
+            GFA (Graphical Fragment Assembly) format, suitable for use
+	    with other graph genome tools.</li>
+	    <li><strong>untanlged view:</strong> The interactive
+            Plotly html can be downloaded from this button.</li>
+ 	    <li><strong>Statistics tab outputs:</strong> All images and data for the statistics outputs are downloadable.</li>
+            </ul>
+          </div>
+
+          <div class="faq-section">
+            <h3>What genomes are included?</h3>
+            <p>Currently, the tool features a pangenome for the 25 maize NAM founder genomes and version 5 of B73. All genome assemblies and annotation tracks are provided by <a href="https://www.maizegdb.org" target="_blank" rel="noopener">MaizeGDB</a>. The JBrowse genome browser is hosted at <a href="https://jbrowse.maizegdb.org" target="_blank" rel="noopener">jbrowse.maizegdb.org</a>.</p>
+          </div>
+
+          <div class="faq-section">
+            <h3>How long does a query take?</h3>
+            <p>Most gene model queries complete in 30–120 seconds depending on gene size and server load. Coordinate queries over smaller regions are typically faster. The loading indicator shows elapsed time while the job runs.</p>
+          </div>
+
+          <div class="faq-section">
+            <h3>How do I cite this tool?</h3>
+            <p>[Citation details to be added upon publication.]</p>
+          </div>
+
+          <div class="faq-section">
+            <h3>Acknowledgements</h3>
+            <div class="faq-ack">
+              <p>This tool was developed with AI coding assistance from <strong>Claude</strong> (Anthropic, San Francisco, CA). Claude was used to assist with the development of the Flask and Docker setup, Plotly, the HTML interface, and debugging. All code was reviewed and verified by the authors.</p>
+              <p style="margin-top:8px">Anthropic. (2026). Claude (claude-sonnet-4-6) [Large language model]. <a href="https://www.anthropic.com" target="_blank" rel="noopener">https://www.anthropic.com</a></p>
+            </div>
+          </div>
+
+          <div class="faq-section">
+            <h3>Contact</h3>
+            <p>[Contact information to be added.]</p>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</div><!-- /.page-body -->
+
+<footer>
+  MaizeGDB Pangenome Browser &mdash; Data provided by
+  <a href="https://www.maizegdb.org" target="_blank" rel="noopener">MaizeGDB</a>
+  &mdash; Built with <a href="https://github.com/pangenome/odgi" target="_blank" rel="noopener">odgi</a>
+  &nbsp;
+  <img src="images/usda_symbol_color.png" alt="USDA" height="40"
+       style="vertical-align:middle;margin-left:8px">
+</footer>
+
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Running pangenome analysis…</div>
+  <div class="loading-sub">This may take 30–120 seconds. Please wait.</div>
+</div>
+
+<script>
+  // ── Pangenome data ─────────────────────────────────────────────────────────
+  const PANGENOME_DATA = {
+    "NAM": {
+      genomes: [
+        "B73","B97","CML52","CML69","CML103","CML228","CML247","CML277","CML322",
+        "CML333","HP301","Il14H","Ki3","Ki11","Ky21","M37W","M162W","Mo18W",
+        "MS71","NC350","NC358","Oh7B","Oh43","P39","Tx303","Tzi8"
+      ],
+      defaultRef: "B73"
+    },
+    "PAN2": {
+      genomes: [
+        "B73","B97","CML52","CML69","CML103","CML228","CML247","CML277","CML322",
+        "CML333","HP301","Il14H","Ki3","Ki11","Ky21","M37W","M162W","Mo18W",
+        "MS71","NC350","NC358","Oh7B","Oh43","P39","Tx303","Tzi8",
+        "W22","DK105","PHG35","PHG47","PHG84"
+      ],
+      defaultRef: "B73"
+    }
+  };
+  const REF_GENOME = "B73";  // fixed reference for v1.0
+
+  // ── Tab management ─────────────────────────────────────────────────────────
+  let tabCounter = 0;
+
+  function addResultTab(label, htmlContent) {
+    tabCounter++;
+    const tabId = 'result-tab-' + tabCounter;
+
+    // Hide empty state
+    document.getElementById('empty-state').style.display = 'none';
+
+    // Show tab bar
+    const tabBar = document.getElementById('results-tabs-bar');
+    tabBar.classList.add('visible');
+
+    // Deactivate all existing tabs
+    tabBar.querySelectorAll('.result-tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.result-panel').forEach(p => p.classList.remove('active'));
+
+    // Create tab button
+    const btn = document.createElement('button');
+    btn.className = 'result-tab-btn active';
+    btn.dataset.tab = tabId;
+    btn.innerHTML = `${label} <span class="tab-close" title="Close tab" onclick="closeTab(event, '${tabId}')">✕</span>`;
+    btn.addEventListener('click', function(e) {
+      if (e.target.classList.contains('tab-close')) return;
+      switchTab(tabId);
+    });
+    tabBar.appendChild(btn);
+
+    // Create panel
+    const panel = document.createElement('div');
+    panel.className = 'result-panel active';
+    panel.id = tabId;
+    panel.innerHTML = htmlContent;
+    document.getElementById('results-panels').appendChild(panel);
+
+    // Scroll tab into view
+    btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest' });
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.result-tab-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.tab === tabId));
+    document.querySelectorAll('.result-panel').forEach(p =>
+      p.classList.toggle('active', p.id === tabId));
+  }
+
+  function closeTab(event, tabId) {
+    event.stopPropagation();
+    const btn   = document.querySelector(`.result-tab-btn[data-tab="${tabId}"]`);
+    const panel = document.getElementById(tabId);
+    const wasActive = btn.classList.contains('active');
+
+    btn.remove();
+    panel.remove();
+
+    // If we closed the active tab, activate the last remaining one
+    if (wasActive) {
+      const remaining = document.querySelectorAll('.result-tab-btn');
+      if (remaining.length > 0) {
+        switchTab(remaining[remaining.length - 1].dataset.tab);
+      } else {
+        // No tabs left — show empty state, hide tab bar
+        document.getElementById('empty-state').style.display = '';
+        document.getElementById('results-tabs-bar').classList.remove('visible');
+      }
+    }
+  }
+
+  // ── Build result panel HTML ────────────────────────────────────────────────
+  // ── Reference proportions (tune these to match your "ideal" full-gene image) ──
+  // ── Sizing constants (tune to match your typical full-gene image) ────────────
+  const TARGET_ASPECT        = 2.0;   // naturalWidth/naturalHeight of a typical full-gene image
+  const TARGET_DISPLAY_WIDTH = 1200;  // px — display width for an image at TARGET_ASPECT
+  const MAX_DISPLAY_WIDTH    = 1400;  // px — hard cap
+  const MIN_DISPLAY_WIDTH    =  400;  // px — floor
+
+  // Compute display width from an image's natural dimensions
+  function computeStackWidth(naturalWidth, naturalHeight) {
+    if (!naturalWidth || !naturalHeight) return TARGET_DISPLAY_WIDTH;
+    const aspect = naturalWidth / naturalHeight;
+    let w = Math.round(TARGET_DISPLAY_WIDTH * (aspect / TARGET_ASPECT));
+    return Math.max(MIN_DISPLAY_WIDTH, Math.min(MAX_DISPLAY_WIDTH, w));
+  }
+
+  // ── FAQ toggle ───────────────────────────────────────────────────────────────
+  function showFAQ() {
+    const faqPanel   = document.getElementById('faq-panel');
+    const emptyState = document.getElementById('empty-state');
+    const tabBar     = document.getElementById('results-tabs-bar');
+    const faqBtn     = document.querySelector('nav a[onclick*="showFAQ"]');
+
+    // If FAQ is already the active visible panel, close it back to empty/last state
+    if (faqPanel.classList.contains('active')) {
+      faqPanel.classList.remove('active');
+      if (faqBtn) faqBtn.classList.remove('faq-active');
+      // Show empty state if no job tabs exist
+      const hasJobTabs = tabBar.querySelectorAll('.result-tab-btn').length > 0;
+      if (!hasJobTabs) emptyState.style.display = '';
+      return;
+    }
+
+    // Hide empty state, deactivate all job panels and tabs
+    emptyState.style.display = 'none';
+    document.querySelectorAll('.result-panel').forEach(p => p.classList.remove('active'));
+    tabBar.querySelectorAll('.result-tab-btn').forEach(b => b.classList.remove('active'));
+
+    // Show FAQ
+    faqPanel.classList.add('active');
+    if (faqBtn) faqBtn.classList.add('faq-active');
+  }
+
+  // Switch between inner tabs within a result panel (Pangenome View / Analysis Views)
+  function switchInnerTab(prefix, tabName) {
+    const bar = document.getElementById('inner-tabs-' + prefix);
+    if (!bar) return;
+    bar.querySelectorAll('.inner-tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tabName);
+    });
+    ['main', 'stats', 'analysis'].forEach(name => {
+      const panel = document.getElementById('inner-' + name + '-' + prefix);
+      if (panel) panel.classList.toggle('active', name === tabName);
+    });
+  }
+
+  // Pre-load mainSrc, measure it, then build and inject the result HTML
+  // with the correct stack width already set — no post-render resize needed.
+  function buildAndAddResultTab(label, data, params) {
+    const OUTPUT_DIR = 'output/';
+    const prefix     = data.prefix;
+    const mainSrc    = OUTPUT_DIR + prefix + '_sorted.png';
+
+    const probe = new Image();
+    probe.onload = function() {
+      console.log('[resize] mainSrc loaded:', mainSrc);
+      console.log('[resize] naturalWidth:', probe.naturalWidth, 'naturalHeight:', probe.naturalHeight);
+      const w = computeStackWidth(probe.naturalWidth, probe.naturalHeight);
+      console.log('[resize] computed stackWidth:', w);
+      addResultTab(label, buildResultHTML(data, params, w));
+    };
+    probe.onerror = function() {
+      console.warn('[resize] mainSrc failed to load:', mainSrc, '— using default width');
+      addResultTab(label, buildResultHTML(data, params, TARGET_DISPLAY_WIDTH));
+    };
+    probe.src = mainSrc;
+    console.log('[resize] probing:', mainSrc);
+  }
+
+  function buildResultHTML(data, params, stackWidth) {
+    const OUTPUT_DIR = 'output/';
+    const qtype  = params.queryType;
+    const prefix = data.prefix;
+    const ref    = params.refGenome;
+    const gene   = params.geneID || '';
+
+    const mainSrc     = OUTPUT_DIR + prefix + '_sorted.png';
+    const gfaSrc      = OUTPUT_DIR + prefix + '.gfa';
+    const stackW      = (stackWidth || TARGET_DISPLAY_WIDTH) + 'px';
+
+    const locusText = qtype === 'gene'
+      ? gene
+      : data.chr + ':' + data.start + '–' + data.stop;
+
+    // ── Complex region: B73-only graph, cannot render pangenome visualization ─
+    if (data.complex_region) {
+      const complexMsg =
+        '<div style="padding:32px 24px;text-align:center;color:var(--text-muted,#aaa)">'
+        + '<div style="font-size:2rem;margin-bottom:12px">&#9888;</div>'
+        + '<div style="font-size:1.05rem;font-weight:600;margin-bottom:8px;color:var(--text,#eee)">'
+        + 'Complex structural region</div>'
+        + '<div style="max-width:520px;margin:0 auto;line-height:1.6">'
+        + 'The pangenome graph for <strong>' + locusText + '</strong> could not be rendered '
+        + 'because this region contains extreme structural variation — the extracted subgraph '
+        + 'contains only the reference path. This typically occurs near large indels, '
+        + 'transposable element clusters, or highly diverged sequences in the other genomes.'
+        + '</div>'
+        + '</div>';
+      return '<div class="results-band"><h2>Results</h2>'
+           + '<div class="locus-chip">' + locusText + '</div>'
+           + '</div>'
+           + '<div class="inner-panel active" id="inner-main-' + prefix + '">'
+           +   '<div class="section-label" style="margin-top:14px"><h3>Pangenome visualization</h3></div>'
+           +   complexMsg
+           + '</div>'
+           + '<div class="inner-panel" id="inner-stats-' + prefix + '">'
+           +   '<div class="section-label" style="margin-top:14px"><h3>Subgraph statistics</h3></div>'
+           +   complexMsg
+           + '</div>';
+    }
+
+    // Meta chips HTML
+    const metaHTML = [
+      ['Pangenome', params.pangenome],
+      ['Reference', 'B73'],
+      ['Query',     qtype === 'gene' ? 'Gene model' : 'Coordinates']
+    ].map(function(pair) {
+      return '<div class="meta-chip">' + pair[0] + ': <span>' + pair[1] + '</span></div>';
+    }).join('');
+
+    // Plotly pangenome view iframe (inserted between main image and JBrowse)
+    // When this is a zoom-drill job, the R script appends _zoomX_Y to OUTPUT_PREFIX,
+    // so the HTML filename includes that suffix. We derive the same suffix here.
+    const panX0 = parseFloat(params.panX0);
+    const panX1 = parseFloat(params.panX1);
+    const zoomSuffix = (!isNaN(panX0) && !isNaN(panX1) && params.panX0 !== '')
+      ? '_zoom' + Math.round(panX0) + '_' + Math.round(panX1)
+      : '';
+    const plotlySrc = OUTPUT_DIR + prefix + '_sorted_untangled' + zoomSuffix + '_pangenome_view.html';
+    const plotlyIframeId = 'plotly-iframe-' + prefix.replace(/[^A-Za-z0-9]/g, '-');
+    // Build plotly panel: iframe if HTML exists, else snapshot fallback.
+    // We check via fetch whether the file is present; if the fetch fails
+    // (404 / job didn't produce the HTML) we show the snapshot instead.
+    const snapKey = 'plotly_snap_' + (params.chr||'') + '_' + (params.start||'') + '_' + (params.stop||'');
+    const snapDataUrl = (function(){
+      try { return sessionStorage.getItem(snapKey); } catch(e) { return null; }
+    })();
+    const plotlyPanelId = 'plotly-panel-' + prefix.replace(/[^A-Za-z0-9]/g,'-');
+    // Store snapshot in a global map keyed by panelId — never embed base64 in
+    // HTML attributes as it breaks attribute quoting and corrupts the DOM.
+    if (!window._plotlySnaps) window._plotlySnaps = {};
+    if (snapDataUrl) window._plotlySnaps[plotlyPanelId] = snapDataUrl;
+    // Start with iframe; onerror on a hidden probe image will swap to snapshot
+    const pangenomePlotlyHTML =
+      '<div id="' + plotlyPanelId + '" style="width:100%;min-height:433px">'
+      + '<iframe id="' + plotlyIframeId + '" src="' + plotlySrc + '"'
+      + ' style="width:100%;height:433px;border:none;display:block"'
+      + ' title="Pangenome 1D view" loading="lazy">'
+      + '</iframe>'
+      + '<img src="' + plotlySrc + '" style="display:none"'
+      + ' onerror="showPlotlyFallback(' + JSON.stringify(plotlyPanelId) + ')">'
+      + '</div>';
+
+    // JBrowse URL
+    let jbrowseHTML = '';
+    let jbrowseBaseURL = '';
+    const jbrowseIframeId = 'jbrowse-iframe-' + prefix.replace(/[^A-Za-z0-9]/g, '-');
+    if (data.chr && data.start && data.stop) {
+      // Use original subgraph coords for JBrowse so it matches full pangenome x-axis span
+      // b73_start/b73_stop are the gene boundaries; data.start/stop are the subgraph bounds
+      const jStart = data.start;
+      const jStop  = data.stop;
+      const jURL = 'https://jbrowse.maizegdb.org/?loc=' + encodeURIComponent(data.chr) + '%3A' + jStart + '..' + jStop + '&tracks=gene_models_official%2Cnam_cactus_snpeff%2Cte%2C' + ref + '_ref-' + ref + '_syntenome&tracklist=0&nav=0&overview=0';
+      jbrowseBaseURL = jURL;
+      jbrowseHTML = '<iframe id="' + jbrowseIframeId + '" src="' + jURL + '" title="MaizeGDB JBrowse" allowfullscreen loading="lazy"></iframe>';
+    }
+
+    // Unique IDs for the two panel stacks (scoped per result tab)
+    const mainStackID     = 'stack-main-'     + prefix.replace(/[^A-Za-z0-9]/g, '-');
+    const analysisStackID = 'stack-analysis-' + prefix.replace(/[^A-Za-z0-9]/g, '-');
+    const tabFn = "switchInnerTab('" + prefix + "', this.dataset.tab)";
+
+    // Share URL
+    const shareURL = buildShareURL(params, data);
+
+    return '<div class="results-band">'
+         +   '<h2>Results</h2>'
+         +   '<div class="locus-chip">' + locusText + '</div>'
+         +   '<div class="meta-chips">' + metaHTML + '</div>'
+         +   '<button class="btn-share" title="Copy shareable link" data-shareurl="' + shareURL.replace(/"/g, '&quot;') + '" onclick="copyShareURL(this.dataset.shareurl)">&#128279; Share link</button>'
+         + '</div>'
+         + '<div class="inner-tabs-bar" id="inner-tabs-' + prefix + '">'
+         +   '<button class="inner-tab-btn active" data-tab="main"  onclick="' + tabFn + '">Pangenome View</button>'
+         +   '<button class="inner-tab-btn"         data-tab="stats" onclick="' + tabFn + '">&#128202; Statistics</button>'
+         + '</div>'
+         + '<div class="inner-panel active" id="inner-main-' + prefix + '">'
+         +   '<div class="section-label" style="margin-top:14px"><h3>Pangenome visualization</h3></div>'
+         +   '<div class="download-row">'
+         +     '<a class="btn-download" href="' + mainSrc    + '" download="pangenome_graph.png">&#11015; Pangenome graph</a>'
+         +     '<a class="btn-download" href="' + gfaSrc     + '" download="graph.gfa">&#11015; GFA graph</a>'
+         +     '<a class="btn-download" href="' + plotlySrc  + '" download="untangled_pangenome_view.html">&#11015; Untangled view</a>'
+         +     '<button class="btn-download" style="cursor:pointer;border:none" '
+         +       'data-prefix="' + prefix + '" '
+         +       'data-files=\'' + JSON.stringify(data).replace(/'/g, "&#39;") + '\' '
+         +       'onclick="downloadAll(this)">&#11015; Download all</button>'
+         +   '</div>'
+         +   '<div class="panel-stack" id="' + mainStackID + '" style="width:' + stackW + '">'
+         +     '<div class="panel-label">Odgi sorted 1D pangenome graph view</div>'
+         +     '<div class="img-panel">'
+         +       '<img id="mainimg-' + prefix + '" data-prefix="' + prefix + '" data-outdir="' + OUTPUT_DIR + '" src="' + mainSrc + '" alt="Annotated pangenome image" style="width:100%;height:auto" onerror="this.style.display=\'none\'">'
+         +     '</div>'
+         +     '<div class="panel-label">Interactive Plotly Untangled 1D pangenome graph view</div>'
+         +     '<div class="zoom-drill-bar" id="zoom-bar-' + prefix.replace(/[^A-Za-z0-9]/g,'-') + '"'
+         +          ' data-pangenome="' + params.pangenome + '"'
+         +          ' data-srcprefix="' + prefix + '"'
+         +       '>'
+         +       '<span style="font-size:1rem">&#128269;</span>'
+         +       '<span class="zoom-drill-label" id="zoom-label-' + prefix.replace(/[^A-Za-z0-9]/g,'-') + '">Zoom in plotly to drill down</span>'
+         +       '<button class="btn-zoom-run" id="zoom-btn-' + prefix.replace(/[^A-Za-z0-9]/g,'-') + '" style="display:none" onclick="runZoomDrill(this)">'
+         +         '&#9654; Go to zoomed region'
+         +       '</button>'
+         +       '<span class="zoom-drill-hint">\u2264 10,000 bp \u2014 updates JBrowse and pre-fills coordinates</span>'
+         +     '</div>'
+         +     pangenomePlotlyHTML
+         +     jbrowseHTML
+         +   '</div>'
+         + '</div>'
+         + buildStatsPanel(data, prefix)
+         + '</div>';
+
+  }
+
+  function buildStatsPanel(data, prefix) {
+    var statsPng    = data.stats_png    ? '/output/' + data.stats_png    : null;
+    var statsTsv    = data.stats_tsv    ? '/output/' + data.stats_tsv    : null;
+    var degreeTsv   = data.degree_tsv   ? '/output/' + data.degree_tsv   : null;
+    var depthTsv    = data.depth_tsv    ? '/output/' + data.depth_tsv    : null;
+    var presenceTsv = data.presence_tsv ? '/output/' + data.presence_tsv : null;
+    var vcfFile     = data.vcf          ? '/output/' + data.vcf          : null;
+    var hasAny = statsPng || statsTsv || degreeTsv || depthTsv || presenceTsv || vcfFile;
+
+    var dlHTML = '';
+    if (hasAny) {
+      dlHTML = '<div class="download-row" style="margin-top:8px">';
+      if (statsTsv)    dlHTML += '<a class="btn-download" href="' + statsTsv    + '" download>&#11015; Stats TSV</a>';
+      if (degreeTsv)   dlHTML += '<a class="btn-download" href="' + degreeTsv   + '" download>&#11015; Node degree TSV</a>';
+      if (depthTsv)    dlHTML += '<a class="btn-download" href="' + depthTsv    + '" download>&#11015; Path depth TSV</a>';
+      if (presenceTsv) dlHTML += '<a class="btn-download" href="' + presenceTsv + '" download>&#11015; Presence TSV</a>';
+      if (vcfFile)     dlHTML += '<a class="btn-download" href="' + vcfFile     + '" download>&#11015; Variants VCF</a>';
+      if (statsPng)    dlHTML += '<a class="btn-download" href="' + statsPng    + '" download>&#11015; Stats panel PNG</a>';
+      dlHTML += '</div>';
+    }
+
+    var imgHTML = '';
+    if (statsPng) {
+      imgHTML = '<div style="margin-top:12px;text-align:center">'
+              + '<img src="' + statsPng + '" alt="Statistics panel"'
+              + ' style="max-width:100%;height:auto;border:1px solid #e0e0e0;border-radius:4px"'
+              + ' onerror="this.style.display=\'none\'">' 
+              + '</div>';
+    } else if (hasAny) {
+      imgHTML = '<div style="margin-top:24px;color:grey;text-align:center">'
+              + 'Statistics visualization not yet available.</div>';
+    } else {
+      imgHTML = '<div style="margin-top:24px;color:grey;text-align:center">'
+              + 'No statistics data available for this job.</div>';
+    }
+
+    return '<div class="inner-panel" id="inner-stats-' + prefix + '">'
+         +   '<div class="section-label" style="margin-top:14px"><h3>Subgraph statistics</h3></div>'
+         +   dlHTML
+         +   imgHTML
+         + '</div>';
+  }
+
+  // ── Download all files as a zip ───────────────────────────────────────────
+  function downloadAll(btn) {
+    var prefix = btn.getAttribute('data-prefix') || 'pangenome';
+    var data;
+    try { data = JSON.parse(btn.getAttribute('data-files') || '{}'); }
+    catch(e) { alert('Could not read file list.'); return; }
+
+    // Collect all available file paths for this job
+    var files = [];
+    var keys = ['main_png','gfa','plotly_html','stats_png','stats_tsv',
+                'degree_tsv','depth_tsv','presence_tsv','vcf'];
+    keys.forEach(function(k) { if (data[k]) files.push(data[k]); });
+    if (files.length === 0) { alert('No files available to download.'); return; }
+
+    // POST to /download_zip which streams back a zip
+    var form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/download_zip';
+    var inp = document.createElement('input');
+    inp.type = 'hidden'; inp.name = 'files';
+    inp.value = JSON.stringify(files);
+    form.appendChild(inp);
+    var pfx = document.createElement('input');
+    pfx.type = 'hidden'; pfx.name = 'prefix';
+    pfx.value = prefix;
+    form.appendChild(pfx);
+    document.body.appendChild(form);
+    form.submit();
+    document.body.removeChild(form);
+  }
+
+  // ── Pangenome selection handler ────────────────────────────────────────────
+  document.getElementById('pangenome-select').addEventListener('change', function() {
+    const key = this.value;
+    if (!key || !PANGENOME_DATA[key]) return;
+    // Pangenome selected — no genome checkboxes or ref selector in v1.0
+  });
+
+  // ── Query tab toggle ───────────────────────────────────────────────────────
+  function switchQueryTab(type) {
+    ['gene','coords'].forEach(t => {
+      document.getElementById('tab-' + t).classList.toggle('active', t === type);
+      document.getElementById('panel-' + t).classList.toggle('visible', t === type);
+    });
+  }
+
+  // ── Validation helpers ─────────────────────────────────────────────────────
+  function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.textContent = msg;
+    el.classList.add('visible');
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function clearError() {
+    const el = document.getElementById('error-msg');
+    el.textContent = '';
+    el.classList.remove('visible');
+  }
+
+  // ── Shareable URL ─────────────────────────────────────────────────────────
+  //
+  // URL scheme:
+  //   ?set=NAM&ref=B73&geneID=Zm00001eb364620
+  //   ?set=NAM&ref=B73&chr=chr8&start=160141684&end=160148258
+  //
+  // Genome subset: if the user excluded some genomes, append
+  //   &exclude=B97,CML103   (only the deselected ones)
+  // If all genomes are selected, omit the exclude param entirely.
+
+  function buildShareURL(params, data) {
+    const base = window.location.origin + window.location.pathname;
+    const p    = new URLSearchParams();
+
+    p.set('set', params.pangenome);
+
+    if (params.queryType === 'gene') {
+      p.set('geneID', params.geneID);
+    } else {
+      p.set('chr',   data.chr   || params.chr);
+      p.set('start', data.start || params.start);
+      p.set('end',   data.stop  || params.stop);
+    }
+
+    return base + '?' + p.toString();
+  }
+
+  function copyShareURL(url) {
+    // showToast helper
+    function showToast(msg) {
+      const toast = document.getElementById('share-toast');
+      toast.textContent = msg;
+      toast.classList.add('visible');
+      setTimeout(function() { toast.classList.remove('visible'); }, 4000);
+    }
+
+    // Try modern Clipboard API first (requires HTTPS or localhost)
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function() {
+        showToast('Link copied to clipboard!');
+      }).catch(function() {
+        fallbackCopy(url, showToast);
+      });
+    } else {
+      fallbackCopy(url, showToast);
+    }
+  }
+
+  function fallbackCopy(url, showToast) {
+    // textarea + execCommand fallback — works on HTTP
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) {
+        showToast('Link copied to clipboard!');
+      } else {
+        // Last resort: show the URL in a prompt so user can copy manually
+        window.prompt('Copy this shareable link (Ctrl+C / Cmd+C):', url);
+      }
+    } catch(e) {
+      window.prompt('Copy this shareable link (Ctrl+C / Cmd+C):', url);
+    }
+  }
+
+  // ── Auto-run from URL params on page load ──────────────────────────────────
+  //
+  // If the page is loaded with recognised URL params, pre-fill the form
+  // and auto-submit the job — so a shared link reruns the analysis.
+  // A brief banner informs the user what is happening.
+
+  function parseAndAutoRun() {
+    const p      = new URLSearchParams(window.location.search);
+    const set    = p.get('set');
+    const geneID = p.get('geneID');
+    const chr    = p.get('chr');
+    const start  = p.get('start');
+    const end    = p.get('end');
+
+    // Pre-select pangenome if provided
+    if (set && PANGENOME_DATA[set]) {
+      const pgSelect = document.getElementById('pangenome-select');
+      pgSelect.value = set;
+      pgSelect.dispatchEvent(new Event('change'));
+    }
+
+    if (geneID) {
+      switchQueryTab('gene');
+      document.getElementById('gene-id-input').value = geneID;
+    } else if (chr && start && end) {
+      switchQueryTab('coords');
+      document.getElementById('coord-chr').value   = chr;
+      document.getElementById('coord-start').value = start;
+      document.getElementById('coord-stop').value  = end;
+    } else {
+      return;
+    }
+
+    const overlay = document.getElementById('loading-overlay');
+    const sub = overlay.querySelector('.loading-sub');
+    if (sub) sub.textContent = 'Auto-running from shared link…';
+    overlay.classList.add('visible');
+
+    setTimeout(function() {
+      if (typeof submitJob === 'function') {
+        submitJob();
+      } else {
+        // submitJob not yet defined — retry once after a short delay
+        setTimeout(submitJob, 300);
+      }
+    }, 200);
+  }
+
+  // ── Submit ─────────────────────────────────────────────────────────────────
+  function submitJob() {
+    clearError();
+
+    const pangenome = document.getElementById('pangenome-select').value;
+    if (!pangenome) { showError('Please select a pangenome.'); return; }
+
+    const isGeneTab = document.getElementById('tab-gene').classList.contains('active');
+
+    if (isGeneTab) {
+      const geneID = document.getElementById('gene-id-input').value.trim();
+      if (!geneID) { showError('Please enter a gene model ID.'); return; }
+      if (!/^Z[a-z]/i.test(geneID)) { showError('Gene model ID should start with "Z" (e.g. Zm00001eb020860).'); return; }
+      launchJob({ pangenome, refGenome: REF_GENOME, queryType: 'gene', geneID });
+    } else {
+      const chr   = document.getElementById('coord-chr').value.trim();
+      const start = parseInt(document.getElementById('coord-start').value.trim(), 10);
+      const stop  = parseInt(document.getElementById('coord-stop').value.trim(),  10);
+      if (!chr || isNaN(start) || isNaN(stop)) { showError('Please enter chromosome, start, and stop.'); return; }
+      if (!chr.startsWith('chr'))              { showError('Chromosome should start with "chr".'); return; }
+      if (stop <= start)                       { showError('Stop must be greater than start.'); return; }
+      if (stop - start > 10000)                { showError('Coordinate span must be ≤ 10,000 bp.'); return; }
+      launchJob({ pangenome, refGenome: REF_GENOME, queryType: 'coords', chr, start, stop });
+    }
+  }
+
+  function launchJob(params) {
+    // Merge any zoom-drill extra params (pan coords, source TSV prefix)
+    if (window._zoomDrillExtra) {
+      Object.assign(params, window._zoomDrillExtra);
+      window._zoomDrillExtra = null;
+    }
+    document.getElementById('loading-overlay').classList.add('visible');
+
+    // Step 1: POST to run_job — returns immediately with a jobid
+    fetch('run_job', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params)
+    })
+    .then(r => {
+      if (!r.ok) throw new Error('Server error: ' + r.status);
+      return r.json();
+    })
+    .then(data => {
+      if (data.error) {
+        document.getElementById('loading-overlay').classList.remove('visible');
+        showError('Server error: ' + data.error);
+        return;
+      }
+      // Step 2: Poll check_status until done or failed
+      pollJob(data, params);
+    })
+    .catch(err => {
+      document.getElementById('loading-overlay').classList.remove('visible');
+      showError('Failed to contact server: ' + err.message + '. Check that run_job is reachable.');
+    });
+  }
+
+  function pollJob(jobData, params) {
+    const jobid = jobData.jobid;
+    let elapsed = 0;
+    const POLL_INTERVAL = 3000;   // ms between polls
+    const MAX_WAIT      = 300000; // 5 minutes before giving up
+
+    const timer = setInterval(() => {
+      elapsed += POLL_INTERVAL;
+
+      fetch('check_status?jobid=' + encodeURIComponent(jobid))
+        .then(r => r.text())
+        .then(text => {
+          // Guard against empty or non-JSON responses (transient server hiccup)
+          // — treat them as "still running" and continue polling.
+          if (!text || !text.trim()) return { status: 'running' };
+          try {
+            return JSON.parse(text);
+          } catch(e) {
+            // Malformed JSON — log and keep polling
+            console.warn('pollJob: bad JSON from check_status:', text.substring(0, 100));
+            return { status: 'running' };
+          }
+        })
+        .then(status => {
+          if (status.status === 'running') {
+            // Update loading message with elapsed time
+            const secs = Math.round(elapsed / 1000);
+            const el = document.querySelector('.loading-sub');
+            if (el) el.textContent = `Running… ${secs}s elapsed. Please wait.`;
+
+            if (elapsed >= MAX_WAIT) {
+              clearInterval(timer);
+              document.getElementById('loading-overlay').classList.remove('visible');
+              showError('Job timed out after 5 minutes. Check the server log.');
+            }
+            return;
+          }
+
+          clearInterval(timer);
+          document.getElementById('loading-overlay').classList.remove('visible');
+          // Reset loading sub-message for next job
+          const el = document.querySelector('.loading-sub');
+          if (el) el.textContent = 'This may take 30–120 seconds. Please wait.';
+
+          if (status.status === 'failed') {
+            showError('Job failed. Log tail: ' + (status.log || '(empty)'));
+            return;
+          }
+
+          // done — merge jobData coords with status (status has the authoritative meta)
+          const result = Object.assign({}, jobData, status);
+          const label  = params.queryType === 'gene'
+            ? params.geneID
+            : `${result.chr}:${result.start}–${result.stop}`;
+
+          buildAndAddResultTab(label, result, params);
+        })
+        .catch(err => {
+          // A single network error shouldn't kill the whole poll — just skip
+          // this interval and try again, unless we've hit the time limit.
+          console.warn('pollJob: fetch error (will retry):', err.message);
+          if (elapsed >= MAX_WAIT) {
+            clearInterval(timer);
+            document.getElementById('loading-overlay').classList.remove('visible');
+            showError('Polling error after timeout: ' + err.message);
+          }
+        });
+    }, POLL_INTERVAL);
+  }
+
+  // ── Path legend ──────────────────────────────────────────────────────────
+
+  // RGB color map keyed by genome ID (from namcolors.txt)
+  var PATH_COLORS = {
+    'B73':   'rgb(191,144,0)',
+    'B97':   'rgb(53,108,247)',
+    'M162W': 'rgb(53,108,247)',
+    'Ms71':  'rgb(53,108,247)',
+    'Ky21':  'rgb(53,108,247)',
+    'Oh43':  'rgb(53,108,247)',
+    'Oh7B':  'rgb(53,108,247)',
+    'HP301': 'rgb(243,149,232)',
+    'Il14H': 'rgb(242,146,81)',
+    'P39':   'rgb(242,146,81)',
+    'M37W':  'rgb(153,153,153)',
+    'Tx303': 'rgb(153,153,153)',
+    'Mo18W': 'rgb(153,153,153)',
+    'CML103':'rgb(93,170,60)',
+    'CML228':'rgb(93,170,60)',
+    'CML247':'rgb(93,170,60)',
+    'CML277':'rgb(93,170,60)',
+    'CML322':'rgb(93,170,60)',
+    'CML333':'rgb(93,170,60)',
+    'CML52': 'rgb(93,170,60)',
+    'CML69': 'rgb(93,170,60)',
+    'Ki11':  'rgb(93,170,60)',
+    'Ki3':   'rgb(93,170,60)',
+    'NC350': 'rgb(93,170,60)',
+    'NC358': 'rgb(93,170,60)',
+    'Tzi8':  'rgb(93,170,60)'
+  };
+
+function buildLegendHTML(names, heightPx) {
+    var h = heightPx ? 'height:' + heightPx + 'px;max-height:' + heightPx + 'px;overflow-y:auto;' : 'max-height:600px;overflow-y:auto;';
+    var items = '';
+    for (var i = 0; i < names.length; i++) {
+      var isCDS   = /^CDS_/i.test(names[i]);
+      var isUTR   = /^UTR_/i.test(names[i]);
+      var isAnnot = isCDS || isUTR;
+      var color   = isCDS  ? 'rgb(191,144,0)'
+                  : isUTR  ? 'rgb(41,126,140)'
+                  : PATH_COLORS[names[i]] || '';
+      var style   = color ? ' style="color:' + color + ';font-weight:600"' : '';
+      items += '<div class="path-legend-item' + (isAnnot ? ' is-annotation' : '') + '">'
+             +   '<span class="path-legend-index">' + (i + 1) + '</span>'
+             +   '<span' + style + '>' + names[i] + '</span>'
+             + '</div>';
+    }
+
+    return '<div class="path-legend" style="' + h + '">'
+         +   '<div class="path-legend-title">Paths (' + names.length + ')</div>'
+         +   '<div class="path-legend-inner">' + items + '</div>'
+         + '</div>';
+  }
+
+  function attachLegendToImg(img) {
+    var prefix      = img.getAttribute('data-prefix');
+    var outputDir   = img.getAttribute('data-outdir');
+    // Use analysis-specific placeholder for analysis images, main for others
+    var placeholderId = img.id.indexOf('analysisimg') === 0
+                      ? 'legend-placeholder-analysis-' + prefix
+                      : 'legend-placeholder-' + prefix;
+    var placeholder = document.getElementById(placeholderId);
+    if (!placeholder) return;
+
+    // Size legend to full stack height so it spans all panels
+    var isAnalysis = img.id.indexOf('analysisimg') === 0;
+    var stackId    = isAnalysis
+                   ? 'stack-analysis-' + prefix.replace(/[^A-Za-z0-9]/g, '-')
+                   : 'stack-main-'     + prefix.replace(/[^A-Za-z0-9]/g, '-');
+    var stackEl    = document.getElementById(stackId);
+    var dispH      = stackEl ? stackEl.offsetHeight : 600;
+
+    var candidates = [
+      outputDir + prefix + '_namlist',
+      outputDir + 'PREFIX_namlist',
+      outputDir + 'namlist'
+    ];
+
+    function tryNext(i) {
+      if (i >= candidates.length) {
+        console.warn('[legend] No namlist found for prefix:', prefix);
+        return;
+      }
+      fetch(candidates[i])
+        .then(function(r) {
+          if (!r.ok) throw new Error('not found');
+          return r.text();
+        })
+        .then(function(text) {
+          var names = text.split('\n')
+                          .map(function(s) { return s.trim(); })
+                          .filter(function(s) { return s.length > 0; });
+          placeholder.outerHTML = buildLegendHTML(names, dispH);
+        })
+        .catch(function() { tryNext(i + 1); });
+    }
+    tryNext(0);
+  }
+
+  // Watch for new pangenome images being added to the DOM and attach legends
+  var legendObserver = new MutationObserver(function(mutations) {
+    mutations.forEach(function(mutation) {
+      mutation.addedNodes.forEach(function(node) {
+        if (node.nodeType !== 1) return;
+        var imgs = node.querySelectorAll ? node.querySelectorAll('img[data-prefix]') : [];
+        // Also check if the node itself is the img
+        if (node.tagName === 'IMG' && node.getAttribute('data-prefix')) {
+          imgs = [node];
+        }
+        imgs.forEach(function(img) {
+          if (img.complete && img.naturalWidth > 0) {
+            attachLegendToImg(img);
+          } else {
+            img.addEventListener('load', function() { attachLegendToImg(img); });
+          }
+        });
+      });
+    });
+  });
+
+  legendObserver.observe(document.getElementById('results-panels'), {
+    childList: true,
+    subtree: true
+  });
+
+  // Auto-run from URL params (shared link support)
+  // Run after DOM is fully ready so form elements exist
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', parseAndAutoRun);
+  } else {
+    parseAndAutoRun();
+  }
+
+  // ── Plotly zoom → drill-down new analysis ────────────────────────────────
+  //
+  // When the user zooms/pans the plotly figure, it posts a message with the
+  // new B73 reference coordinates.  We update a "Run zoomed region" button
+  // in the zoom-drill bar above the plotly iframe.  Clicking it pre-fills the
+  // coords form and submits a brand-new job — which opens in a new result tab
+  // and regenerates everything (PNG, trapezoid, JBrowse) for that sub-region.
+  //
+  // The zoom-drill bar is scoped to each result panel via a prefix-based ID,
+  // so multiple tabs can each have their own independent zoom state.
+
+  // Catch-all logger to confirm ANY message reaches this page
+  window.addEventListener('message', function(event) {
+    console.log('[zoom-sync index] ANY message received — origin:', event.origin,
+                'type:', typeof event.data,
+                'data:', JSON.stringify(event.data).substring(0, 200));
+    const d = event.data;
+    if (!d) return;
+
+    // ── JBrowse click navigation from plotly iframe ───────────────────────────
+    if (d.type === 'jbrowse_navigate' && d.url) {
+      console.log('[zoom-sync index] jbrowse_navigate:', d.url);
+      window.open(d.url, '_blank');
+      return;
+    }
+
+    if (d.type !== 'plotly_relayout') return;
+    console.log('[zoom-sync index] valid relayout message, chr:', d.chr, 'start:', d.b73_start, 'end:', d.b73_end);
+    if (!d.chr || d.b73_start == null || d.b73_end == null) return;
+
+    const span = d.b73_end - d.b73_start;
+
+    // Find the active result panel
+    const activePanel = document.querySelector('.result-panel.active');
+    if (!activePanel) return;
+    const bar = activePanel.querySelector('.zoom-drill-bar');
+    if (!bar) return;
+    const lbl = activePanel.querySelector('[id^="zoom-label-"]');
+    const btn = activePanel.querySelector('[id^="zoom-btn-"]');
+    if (!lbl || !btn) return;
+
+    // Always update JBrowse iframe directly with new coordinates
+    const jbrowseIframe = activePanel.querySelector('iframe[id^="jbrowse-iframe-"]');
+    if (jbrowseIframe) {
+      const jURL = 'https://jbrowse.maizegdb.org/?loc='
+        + encodeURIComponent(d.chr) + '%3A' + d.b73_start + '..' + d.b73_end
+        + '&tracks=gene_models_official%2Cnam_cactus_snpeff%2Cte%2CB73_ref-B73_syntenome&tracklist=0&nav=0&overview=0';
+      jbrowseIframe.src = jURL;
+    }
+
+    // Update label
+    lbl.textContent = d.chr + ':' + d.b73_start.toLocaleString()
+                    + '–' + d.b73_end.toLocaleString()
+                    + '  (' + span.toLocaleString() + ' bp)';
+    bar.classList.add('visible');
+
+    if (span > 10000) {
+      btn.style.display = 'none';
+      lbl.title = 'Span exceeds 10,000 bp limit — zoom out';
+    } else {
+      btn.dataset.chr    = d.chr;
+      btn.dataset.start  = d.b73_start;
+      btn.dataset.stop   = d.b73_end;
+      btn.dataset.panX0  = d.xrange ? d.xrange[0] : '';
+      btn.dataset.panX1  = d.xrange ? d.xrange[1] : '';
+      btn.style.display  = '';
+      btn.title = 'Run new analysis for ' + d.chr + ':' + d.b73_start + '..' + d.b73_end;
+      const plotlyIframe = activePanel.querySelector('iframe[id^="plotly-iframe-"]');
+      if (plotlyIframe) btn.dataset.plotlyIframeId = plotlyIframe.id;
+    }
+  });
+
+  // Called when the user clicks "Go to zoomed region"
+  // Updates JBrowse and pre-fills coordinate inputs — no pipeline re-run
+  function runZoomDrill(btn) {
+    const bar = btn.closest('.zoom-drill-bar');
+    if (!bar) return;
+
+    const chr   = btn.dataset.chr;
+    const start = parseInt(btn.dataset.start, 10);
+    const stop  = parseInt(btn.dataset.stop,  10);
+    if (!chr || isNaN(start) || isNaN(stop)) return;
+
+    // 1. Pre-fill coordinate inputs so user can optionally re-run
+    switchQueryTab('coords');
+    document.getElementById('coord-chr').value   = chr;
+    document.getElementById('coord-start').value = start;
+    document.getElementById('coord-stop').value  = stop;
+
+    // 2. Update JBrowse iframe in the active result panel to zoomed coordinates
+    const activePanel = document.querySelector('.result-panel.active');
+    if (activePanel) {
+      const jbrowseIframe = activePanel.querySelector('iframe[id^="jbrowse-iframe-"]');
+      if (jbrowseIframe) {
+        const ref = 'B73';
+        const jURL = 'https://jbrowse.maizegdb.org/?loc='
+          + encodeURIComponent(chr) + '%3A' + start + '..' + stop
+          + '&tracks=gene_models_official%2Cnam_cactus_snpeff%2Cte%2C'
+          + ref + '_ref-' + ref + '_syntenome&tracklist=0&nav=0&overview=0';
+        jbrowseIframe.src = jURL;
+      }
+    }
+
+    // 3. Update label to confirm action
+    btn.textContent = '\u2713 JBrowse updated';
+    btn.disabled = true;
+    setTimeout(function() {
+      btn.textContent = '\u25B6 Go to zoomed region';
+      btn.disabled = false;
+    }, 2000);
+
+    function doSubmit(snapshotDataUrl) {
+      // No-op: zoom no longer triggers pipeline re-run
+    }
+
+    // Attempt snapshot via Plotly.toImage() inside the plotly iframe
+    const iframeId = btn.dataset.plotlyIframeId;
+    const iframe   = iframeId ? document.getElementById(iframeId) : null;
+    if (iframe && iframe.contentWindow && iframe.contentWindow.Plotly) {
+      const gd = iframe.contentDocument.querySelector('.plotly-graph-div');
+      if (gd) {
+        iframe.contentWindow.Plotly.toImage(gd, {format:'png', width:1400, height:500})
+          .then(function(dataUrl) { doSubmit(dataUrl); })
+          .catch(function()       { doSubmit(null); });
+      } else { doSubmit(null); }
+    } else {
+      // Can't access iframe (Plotly not ready) — submit without snapshot
+      setTimeout(function() { doSubmit(null); }, 300);
+    }
+  }
+  // ── Plotly snapshot fallback ───────────────────────────────────────────────
+  // Called when the plotly HTML file fails to load (onerror on the probe img).
+  // Replaces the iframe with either the stored snapshot or a plain notice.
+  function showPlotlyFallback(panelId) {
+    const panel = document.getElementById(panelId);
+    if (!panel || panel._fallbackShown) return;
+    panel._fallbackShown = true;  // prevent double-firing
+
+    // Look up snapshot from the global map (never passed inline to avoid
+    // base64 strings in HTML attributes which break attribute quoting)
+    const snapDataUrl = (window._plotlySnaps && window._plotlySnaps[panelId]) || null;
+
+    if (snapDataUrl) {
+      panel.innerHTML =
+        '<div style="background:#f2f7f2;border:1px solid #c8d8c0;border-radius:4px;padding:8px 12px;' +
+        'font-size:0.75rem;color:#445544;margin-bottom:4px">' +
+        '&#128247; Zoomed snapshot (interactive view unavailable for this region — ' +
+        'coordinate span may be too small for odgi untangle)' +
+        '</div>' +
+        '<img src="' + snapDataUrl + '" style="width:100%;height:auto;display:block;' +
+        'border:1px solid #c8d8c0;border-radius:0 0 4px 4px" ' +
+        'alt="Zoomed pangenome snapshot">';
+    } else {
+      panel.innerHTML =
+        '<div style="background:#fffdf0;border:1px solid #e8d88a;border-radius:4px;' +
+        'padding:16px 20px;font-size:0.85rem;color:#706040;">' +
+        '&#9888; Interactive pangenome view not available for this region.<br>' +
+        'The coordinate span may be too small for odgi untangle to process. ' +
+        'Try zooming out slightly and re-running.' +
+        '</div>';
+    }
+  }
+
+</script>
+
+<div id="share-toast" class="share-toast"></div>
+
+</body>
+</html>
