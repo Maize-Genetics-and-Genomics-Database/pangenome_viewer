@@ -4,7 +4,7 @@ An interactive web-based browser for exploring structural and sequence variation
 
 **Live tool:** https://pangenome-viewer.maizegdb.org/
 
-![MaizeGDB Pangenome Viewer screenshot](docs/schema.png)
+![MaizeGDB Pangenome Viewer screenshot](images/schema.png)
 
 ---
 
@@ -182,7 +182,7 @@ The following tools underpin this resource:
 
 ## Contributing
 
-Issues and pull requests are welcome at [https://github.com/YOUR_GITHUB/pangenome-viewer](https://github.com/YOUR_GITHUB/pangenome-viewer).
+Issues and pull requests are welcome at [https://github.com/YOUR_GITHUB/pangenome-viewer](https://github.com/Maize-Genetics-and-Genomics-Database/pangenome-viewer).
 
 ---
 
