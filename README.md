@@ -182,7 +182,7 @@ The following tools underpin this resource:
 
 ## Contributing
 
-Issues and pull requests are welcome at [https://github.com/YOUR_GITHUB/pangenome-viewer](https://github.com/Maize-Genetics-and-Genomics-Database/pangenome-viewer).
+Issues and pull requests are welcome at [https://github.com/Maize-Genetics-and-Genomics-Database/pangenome_viewer](https://github.com/Maize-Genetics-and-Genomics-Database/pangenome_viewer).
 
 ---
 
