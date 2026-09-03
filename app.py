@@ -13,15 +13,13 @@ Or via Docker:
 
 import os
 import re
-import io
 import json
 import uuid
 import stat
-import zipfile
 import subprocess
 import threading
 from pathlib import Path
-from flask import Flask, request, jsonify, send_from_directory, render_template, send_file
+from flask import Flask, request, jsonify, send_from_directory, render_template
 
 app = Flask(__name__)
 
@@ -33,8 +31,6 @@ WORK_DIR        = os.environ.get('WORK_DIR',   '/data/work')
 SCRIPT_DIR      = os.environ.get('SCRIPT_DIR', '/app/scripts')
 SCRIPT_PATH     = os.path.join(SCRIPT_DIR, 'odgi_visualization_plotly.sh')
 OUTPUT_DIR      = os.environ.get('OUTPUT_DIR', '/data/output')
-IMAGES_DIR      = os.environ.get('IMAGES_DIR',
-                    os.path.join(os.path.dirname(os.path.abspath(__file__)), 'images'))
 BED_TEMPLATE    = 'Zm-{REF}-REFERENCE-NAM-5.0_Zm00001eb.1_merged_odgi.bed'
 CDS_BED         = 'Zm-B73-REFERENCE-NAM-5.0_Zm00001eb.1_merged_CDS_suffix.bed'
 UTR_BED         = 'Zm-B73-REFERENCE-NAM-5.0_Zm00001eb.1_merged_UTR_suffix.bed'
@@ -166,13 +162,6 @@ def index():
 def serve_output(filename):
     """Serve files from the output directory (PNGs, HTMLs, etc.)."""
     return send_from_directory(OUTPUT_DIR, filename)
-
-
-@app.route('/images/<path:filename>')
-def serve_images(filename):
-    """Serve static images (logos, schema, etc.) from the images/ directory."""
-    app.logger.info(f"serve_images: dir={IMAGES_DIR} file={filename} exists={os.path.isfile(os.path.join(IMAGES_DIR, filename))}")
-    return send_from_directory(IMAGES_DIR, filename)
 
 
 @app.route('/run_job', methods=['POST'])
@@ -367,6 +356,19 @@ def check_status():
             with open(meta_file) as f:
                 meta = json.load(f)
 
+        prefix = meta.get('prefix', job_id)
+
+        # Check for complex region flag — job exited cleanly (exit 0) but
+        # could not render due to B73-only graph
+        complex_flag = os.path.join(WORK_DIR, f'{prefix}_complex_region.txt')
+        if os.path.exists(complex_flag):
+            return jsonify({
+                'status':         'done',
+                'complex_region': True,
+                'prefix':         prefix,
+                **{k: meta[k] for k in ('chr', 'start', 'stop') if k in meta},
+            })
+
         # Read coords sidecar written by R script:
         # Line 1: gene/query start (B73_ABS_START) — for zoom-sync JS B73_OFFSET
         # Line 2: gene/query end   (B73_ABS_END)
@@ -439,40 +441,6 @@ def check_status():
 
     # Still running
     return jsonify({'status': 'running'})
-
-
-@app.route('/download_zip', methods=['POST'])
-def download_zip():
-    """Zip requested output files and stream back to browser."""
-    try:
-        raw_files = request.form.get('files', '[]')
-        prefix    = re.sub(r'[^A-Za-z0-9_\-.]', '', request.form.get('prefix', 'pangenome'))
-        filenames = json.loads(raw_files)
-    except Exception:
-        return json_err('Invalid request body.', 400)
-
-    if not isinstance(filenames, list) or not filenames:
-        return json_err('No files specified.', 400)
-
-    buf = io.BytesIO()
-    added = 0
-    with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
-        for fname in filenames:
-            safe = re.sub(r'[^A-Za-z0-9_\-.]', '', os.path.basename(fname))
-            if not safe:
-                continue
-            fpath = os.path.join(OUTPUT_DIR, safe)
-            if os.path.isfile(fpath):
-                zf.write(fpath, arcname=safe)
-                added += 1
-
-    if added == 0:
-        return json_err('No files found to zip.', 404)
-
-    buf.seek(0)
-    zip_name = f'{prefix}_pangenome_files.zip'
-    return send_file(buf, mimetype='application/zip',
-                     as_attachment=True, download_name=zip_name)
 
 
 # ── Entry point ────────────────────────────────────────────────────────────────
