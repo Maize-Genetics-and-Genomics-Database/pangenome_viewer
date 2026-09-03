@@ -277,7 +277,23 @@ elif [[ "$1" =~ ^chr ]] && [[ "$2" =~ ^[0-9]+$ ]] && [[ "$3" =~ ^[0-9]+$ ]] && \
         -F "${PREFIX}_color_paths.temp_colors" \
         -c 6 -o "${PREFIX}_sorted.png"
 
-   # ── Sub-branch 2b: Gene models present — inject CDS and UTR annotations ───
+    # ── Generate stats and untangled.tsv (no annotation — unannotated region) ─
+    odgi view -i "${PREFIX}_sorted.og" -g > "${PREFIX}_sorted.gfa"
+
+    echo "Generating stats and vcf..."
+    bash "${SCRIPT_DIR}/stats.sh" ${PREFIX}
+
+    echo "Generating untangle TSV from GFA path coordinates..."
+    bash "${SCRIPT_DIR}/gfa_to_untangle_tsv.sh" \
+        "${PREFIX}_sorted.gfa" \
+        "${PREFIX}_sorted_untangled.tsv" \
+        "${OFFSET_TABLE}"
+
+    echo "$(date): Starting Rscript"
+    Rscript "${SCRIPT_DIR}/odgi_untangle_viz.R" "${PREFIX}_sorted_untangled.tsv" "${PREFIX}" \
+        --ref_start "${2}" --ref_end "${3}" \
+        --offset_table "${OFFSET_TABLE}" $EXTRA_RARGS
+    echo "$(date): Rscript done"
     else
 
         # Intersect CDS and UTR annotations with the region:
