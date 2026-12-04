@@ -15,9 +15,11 @@ An interactive web-based browser for exploring structural and sequence variation
 - **JBrowse integration** — zoom-linked genome browser view; click any haplotype alignment bar to navigate directly to that region in the genome's native MaizeGDB JBrowse instance
 - **CDS/UTR annotation** — gene model features are overlaid on the pangenome view
 - **Subgraph statistics** — four-panel summary including node degree, path depth, and a variant heatmap relative to B73
-- **Variant calling** — SNPs, insertions, and deletions called via `vg deconstruct` relative to B73
+- **Variant calling** — SNPs, insertions, and deletions called via `vg deconstruct -a` relative to B73, including variants nested inside larger structural variants; positions are reported in B73 v5 chromosome coordinates
 - **Downloadable outputs** — pangenome image (PNG), interactive visualization (self-contained HTML), GFA graph, and statistics files
-- **Complex region detection** — regions where the pangenome graph contains only the B73 path are automatically detected and reported
+- **Missing paths shown, not hidden** — a genome with no path in the extracted subgraph is shown in orange in the interactive view, the untangle plot and the VCF panel, so it cannot be mistaken for a deletion
+- **Adaptive padding** — if a window contains only part of the genomes, the query is retried with 5 kb of flanking sequence on each side, and the padding used is reported
+- **B73-only regions reported** — when no other NAM genome has a path through the window, the tool says so ("Only B73 has a path at this locus") and links to JBrowse 2 and the gene's pan-gene page
 
 ---
 
@@ -26,10 +28,10 @@ An interactive web-based browser for exploring structural and sequence variation
 Navigate to **https://pangenome-viewer.maizegdb.org/** in any modern web browser. No login required.
 
 ### Query by gene model ID
-Enter a B73 v5 gene model identifier (e.g. `Zm00001eb332160`) in the **Gene Model** tab and click **Run**.
+Enter a B73 v5 gene model identifier (e.g. `Zm00001eb332160`) in the **Gene Model** tab and click **Run**. Gene models of any length can be queried. The gene's B73 coordinates are filled into the **Coordinates** tab, so you can widen the window and rerun without retyping them.
 
 ### Query by genomic coordinates
-Enter a chromosome and coordinate range (e.g. `chr8 363449 365187`) in the **Coordinates** tab. Coordinate spans are limited to 10kb.
+Enter a chromosome and coordinate range (e.g. `chr8 363449 365187`) in the **Coordinates** tab. Coordinate spans are limited to 50 kb. Coordinates are B73 v5 (Zm-B73-REFERENCE-NAM-5.0), 1-based and inclusive, as in the v5 GFF3.
 
 ### Navigating the results
 
@@ -43,11 +45,38 @@ Enter a chromosome and coordinate range (e.g. `chr8 363449 365187`) in the **Coo
 
 **Clicking an alignment bar** in the interactive view opens that genome's region in its native MaizeGDB JBrowse instance in a new tab.
 
+### Reading the results
+
+| What you see | What it means |
+|-------|-------------|
+| Orange "No path data" bar (interactive view), orange band (untangle plot), orange column (VCF panel) | The genome has no path in the extracted subgraph. Its sequence may be absent, or present but not aligned to B73 when the graph was built. This is not a deletion. |
+| Lighter orange tile in the VCF panel ("No call (.) at this site") | The genome is in the subgraph, but its path skips this variant site |
+| Gap within a covered genome track | A deletion relative to the other genomes |
+| "Only B73 has a path at this locus" | No other NAM genome has a path through the window; try a wider window, or check the locus in JBrowse 2 |
+| Padding note | The window was widened by 5 kb on each side to include more genomes |
+
+A typical query completes in 13–18 s (median; under 1 minute for every gene in our 160-locus benchmark) and uses up to about 6 GB of memory.
+
 ---
 
 ## Data
 
-The MaizeGDB Pangenome Viewer is built on the **NAM pangenome** comprising the 26 NAM founder genomes plus B73 RefGen_v5 (https://doi.org/10.1126/science.abg5289). Pangenome graphs are pre-built as chromosomal variation graph indexes (`.xg` and `.og` files) using [odgi](https://github.com/pangenome/odgi) and [vg](https://github.com/vgteam/vg).
+The MaizeGDB Pangenome Viewer is built on the **NAM pangenome**: the 26 NAM founder genomes, including the B73 reference (Zm-B73-REFERENCE-NAM-5.0) (Hufford et al. 2021, https://doi.org/10.1126/science.abg5289). Assemblies and annotations are available from [MaizeGDB](https://download.maizegdb.org/); names, accessions, annotation versions and checksums are listed in the [manifest](manifest/).
+
+### Graph construction
+
+The graph was built one chromosome at a time with [Minigraph-Cactus](https://github.com/ComparativeGenomicsToolkit/cactus) (Cactus v3.1.4, run with Toil 9.1.2), with B73 as the reference. Default clipping was used: stretches of 10 kb or more that do not align to the rest of the pangenome are removed from non-reference genomes, and B73 is not clipped. No allele-frequency filter was applied, so variation found in a single genome is kept. The viewer uses the clipped graph (`.xg` for `vg find`, `.og` for odgi); the unclipped alignment (`.full.hal`) is kept for checking whether sequence missing from the graph was removed by clipping.
+
+The commands are in [`pangenome_graph_construction/`](pangenome_graph_construction/):
+
+```bash
+bash 01_split_chromosomes.sh /path/to/fastas /path/to/chr_dir      # chr1-chr10 per assembly
+bash 02_make_seqfiles.sh /path/to/chr_dir                           # Cactus input list per chromosome
+CHR_DIR=/path/to/chr_dir OUT_DIR=/path/to/graphs CACTUS_SIF=/path/to/cactus_v3.1.4.sif \
+    sbatch 03_cactus_pangenome.sbatch                               # one SLURM task per chromosome (~49 h each)
+```
+
+Whole-genome alignments and synteny tracks for the MaizeGDB JBrowse 2 browsers are documented separately in the [MaizeGDB JBrowse 2 repository]([JBROWSE2_REPO_URL]).
 
 ---
 
@@ -58,20 +87,23 @@ The tool is distributed as a Docker image and can be deployed on your own infras
 ### Requirements
 
 - Docker
-- A Linux server (recommended: 16–32GB RAM, 4+ CPU cores)
+- A Linux server (recommended: 16–32 GB RAM, 4+ CPU cores; each query uses up to about 6 GB)
 - Pre-built pangenome graph indexes (`.xg` and `.og` files per chromosome)
 - Reference BED files for gene model annotations
 
 ### Quick start
 
-**1. Pull or build the image**
+**1. Get the code and build the image**
+
+Download the latest release from the [Releases page](https://github.com/Maize-Genetics-and-Genomics-Database/pangenome_viewer/releases)
+(or `git clone` the repository), then build, tagging the image with the release version:
 
 ```bash
-# Build from source
-git clone https://github.com/YOUR_GITHUB/pangenome-viewer.git
-cd pangenome-viewer
-docker build --platform linux/amd64 -t pangenome-browser .
+cd pangenome_viewer
+docker build --platform linux/amd64 -t pangenome-browser:<version> .   # e.g. pangenome-browser:v1.0.0
 ```
+
+The version used in the paper is v1.0.0 ([Zenodo DOI]). Each release's notes list its changes and the image digest.
 
 **2. Prepare your data directory**
 
@@ -127,11 +159,29 @@ The tool will be available at `http://localhost:5000`.
 
 The tool expects pangenome graph indexes in the naming convention `NAM_chrN.xg` and `NAM_chrN.full.og`. To adapt to a different pangenome:
 
-1. Build chromosomal variation graphs using [vg](https://github.com/vgteam/vg) and [odgi](https://github.com/pangenome/odgi)
+1. Build chromosomal graphs (for example with Minigraph-Cactus, as in [`pangenome_graph_construction/`](pangenome_graph_construction/)) and index them with [vg](https://github.com/vgteam/vg) (`.xg`) and [odgi](https://github.com/pangenome/odgi) (`.og`)
 2. Prepare matching BED files for gene model, CDS, and UTR annotations
 3. Update path naming conventions in `scripts/odgi_visualization_plotly.sh` as needed
 4. Rebuild the contig offset table with `scripts/build_contig_offsets.sh`
 5. Links to a JBrowse instance of the reference genome, and JBrowse instances of query genomes if available. 
+
+### Software versions
+
+The Docker image pins its dependencies so that rebuilds are reproducible:
+
+| Component | Version |
+|-------|-------------|
+| vg | 1.62.0 |
+| odgi | 0.9.4 |
+| R | 4.1.2 (Ubuntu 22.04 system R) |
+| R packages | Posit Package Manager CRAN snapshot of 2026-11-18 |
+| Python | 3.14.10 |
+
+To list the exact R package versions in your image:
+
+```bash
+docker run --rm pangenome-browser Rscript -e 'ip <- installed.packages()[, c("Package","Version")]; write.table(ip[ip[,1] %in% c("ggplot2","dplyr","plotly","htmlwidgets","scales","forcats","stringr","jsonlite","tidyr","cowplot"),], quote=FALSE, row.names=FALSE)'
+```
 
 ---
 
@@ -155,12 +205,12 @@ Flask (Python)
 
 **Per-query pipeline:**
 
-1. `vg find` extracts a subgraph from the chromosomal XG (with `odgi extract` fallback)
+1. `vg find` extracts a subgraph from the chromosomal XG. A result with fewer than two paths is treated as incomplete: the window is retried with 5 kb of padding, and if that adds no genome, `odgi extract` is run on the chromosome `.og`. If only the B73 path remains, the tool reports "Only B73 has a path at this locus."
 2. CDS/UTR annotation paths are injected via `odgi inject`
 3. Graph is sorted with `odgi sort -p Ygs` and visualized with `odgi viz`
 4. `gfa_to_untangle_tsv.sh` maps haplotype paths to pangenome coordinates
 5. `odgi_untangle_viz.R` renders the interactive Plotly HTML
-6. `stats.sh` + `stats_viz.R` generate subgraph statistics and variant calls
+6. `stats.sh` + `stats_viz.R` generate subgraph statistics (odgi, on a graph rebuilt with compacted node IDs; injected CDS/UTR paths are excluded) and variant calls (`vg deconstruct -a`, converted to B73 chromosome coordinates; genomes without a path are written as missing, never as reference)
 
 ---
 
@@ -169,12 +219,15 @@ Flask (Python)
 If you use the MaizeGDB Pangenome Viewer in your research, please cite:
 
 > [Citation placeholder — add paper reference when available]
+>
+> Software archive: [Zenodo DOI for this release]
 
 The following tools underpin this resource:
 
 - **odgi** — Guarracino A et al. (2022) *Bioinformatics* https://doi.org/10.1093/bioinformatics/btac308
 - **vg** — Garrison E et al. (2018) *Nature Biotechnology* https://doi.org/10.1038/nbt.4227
-- **JBrowse** — Skinner M et al. (2009) *Genome Biology* https://doi.org/10.1101/gr.094607.109
+- **Minigraph-Cactus** — Hickey G et al. (2024) *Nature Biotechnology* https://doi.org/10.1038/s41587-023-01793-w
+- **JBrowse 2** — Diesh C et al. (2023) *Genome Biology* https://doi.org/10.1186/s13059-023-02914-z
 - **R/ggplot2** — Wickham H (2016) *ggplot2: Elegant Graphics for Data Analysis*
 - **Plotly for R** — Sievert C (2020) *Interactive Web-Based Data Visualization with R, plotly, and shiny*
 
