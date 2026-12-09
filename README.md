@@ -55,7 +55,7 @@ Enter a chromosome and coordinate range (e.g. `chr8 363449 365187`) in the **Coo
 | "Only B73 has a path at this locus" | No other NAM genome has a path through the window; try a wider window, or check the locus in JBrowse 2 |
 | Padding note | The window was widened by 5 kb on each side to include more genomes |
 
-A typical query completes in 13–18 s (median; under 1 minute for every gene in our 160-locus benchmark) and uses up to about 6 GB of memory.
+A typical query completes in 13–18 s (median; under 1 minute for every gene in our 160-locus benchmark) and uses up to about 6 GB of memory. Very long gene models take longer: the longest B73 v5 model, Zm00001eb334630 (751 kb), takes up to about 10 minutes, and the page waits up to 15 minutes for a result.
 
 ---
 
@@ -147,6 +147,10 @@ docker run -d \
 
 The tool will be available at `http://localhost:5000`.
 
+### Test dataset
+
+The [`test_data/`](test_data/) folder holds a small version of the NAM pangenome (B73 chr8:0–500,000 with all 26 genomes) for checking a deployment without downloading the full graph. Point the data mount at it (`-v $PWD/test_data:/data/work`) and run the three test genes, `Zm00001eb332150`, `Zm00001eb332160` and `[third gene ID]`; expected outputs are in `test_data/expected/`. See [`test_data/README.md`](test_data/README.md). The test data were cut from the full graph with `scripts/make_test_data.sh`.
+
 ### Environment variables
 
 | Variable | Default | Description |
@@ -198,6 +202,7 @@ Flask (Python)
     ├── stats_viz.R                   # Statistics visualization
     ├── gfa_to_untangle_tsv.sh        # GFA path → untangle TSV
     ├── build_contig_offsets.sh       # Contig offset table builder
+    ├── make_test_data.sh             # Cuts the test dataset from the full graph
     ├── normalize_pnames.py           # GFA path name normalization
     ├── invert_sort_paths_by_haplotype.py
     └── addcolors.sh
@@ -247,4 +252,4 @@ Issues and pull requests are welcome at [https://github.com/Maize-Genetics-and-G
 
 ## Acknowledgements
 
-The MaizeGDB Pangenome Viewer was developed at [MaizeGDB](https://www.maizegdb.org) — the Maize Genetics and Genomics Database. Development was assisted by [Claude](https://www.anthropic.com) (Anthropic). This work was supported by USDA.
+The MaizeGDB Pangenome Viewer was developed at [MaizeGDB](https://www.maizegdb.org) — the Maize Genetics and Genomics Database. Development was assisted by [Claude](https://www.anthropic.com) (Anthropic; claude-sonnet-4-6, claude-sonnet-5-5, claude-opus-5-5). This work was supported by USDA.
