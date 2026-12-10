@@ -151,6 +151,15 @@ The tool will be available at `http://localhost:5000`.
 
 The [`test_data/`](test_data/) folder holds a small version of the NAM pangenome (B73 chr8:0–500,000 with all 26 genomes) for checking a deployment without downloading the full graph. Point the data mount at it (`-v $PWD/test_data:/data/work`) and run the three test genes, `Zm00001eb332150`, `Zm00001eb332160` and `[third gene ID]`; expected outputs are in `test_data/expected/`. See [`test_data/README.md`](test_data/README.md). The test data were cut from the full graph with `scripts/make_test_data.sh`.
 
+### Maize .xg and .og files
+
+The maize B73v5 .xg files can be found at [MaizeGDB's Box](https://iastate.app.box.com/v/maizegdb-public/folder/446052661278). To convert the .xg file to .og for the backup, run the following:
+
+```bash
+vg convert -f NAM_chr8.xg > NAM_chr8.gfa
+odgi build -g NAM_chr8.gfa -o NAM_chr8.full.og -O
+```
+
 ### Environment variables
 
 | Variable | Default | Description |
