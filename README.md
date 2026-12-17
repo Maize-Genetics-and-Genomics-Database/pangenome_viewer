@@ -107,7 +107,7 @@ The version used in the paper is v1.0.0 ([Zenodo DOI]). Each release's notes lis
 
 **2. Prepare your data directory**
 
-Your data directory (`/path/to/data`) should contain:
+Your data directory (`/path/to/data`) should contain the following. For the NAM pangenome, the `.xg` files and BED files are available as described in [NAM graph files](#nam-graph-files), and the `.og` files are built from the `.xg` files.
 
 ```
 data/
@@ -151,14 +151,23 @@ The tool will be available at `http://localhost:5000`.
 
 The [`test_data/`](test_data/) folder holds a small version of the NAM pangenome (B73 chr8:0–500,000 with all 26 genomes) for checking a deployment without downloading the full graph. Point the data mount at it (`-v $PWD/test_data:/data/work`) and run the three test genes, `Zm00001eb332150`, `Zm00001eb332160` and `[third gene ID]`; expected outputs are in `test_data/expected/`. See [`test_data/README.md`](test_data/README.md). The test data were cut from the full graph with `scripts/make_test_data.sh`.
 
-### Maize .xg and .og files
+### NAM graph files
 
-The maize B73v5 .xg files can be found at [MaizeGDB's Box](https://iastate.app.box.com/v/maizegdb-public/folder/446052661278). To convert the .xg file to .og for the backup, run the following:
+The NAM pangenome `.xg` indexes (one per chromosome, all 26 genomes, B73 as reference) are available from [MaizeGDB's Box](https://iastate.app.box.com/v/maizegdb-public/folder/446052661278). Place them in `data/NAM_xg/`. The three B73 v5 BED files (gene, CDS and UTR) are in this repository under [`data/work/`](data/work/); copy them into your data directory.
+
+The `.og` files, used for the odgi fallback and the subgraph statistics, are not hosted because of their size. Build them from the `.xg` files with the tools in the image, so vg and odgi do not need to be installed:
 
 ```bash
-vg convert -f NAM_chr8.xg > NAM_chr8.gfa
-odgi build -g NAM_chr8.gfa -o NAM_chr8.full.og -O
+docker run --rm -v /path/to/data:/data/work pangenome-browser bash -c '
+mkdir -p /data/work/NAM_og
+for n in $(seq 1 10); do
+    "${VG_FIND:-vg}" convert -f /data/work/NAM_xg/NAM_chr$n.xg > /data/work/NAM_chr$n.gfa
+    odgi build -g /data/work/NAM_chr$n.gfa -o /data/work/NAM_og/NAM_chr$n.full.og -O
+    rm /data/work/NAM_chr$n.gfa
+done'
 ```
+
+This takes [time] per chromosome. Then build the contig offset table (step 3 above).
 
 ### Environment variables
 
@@ -232,7 +241,7 @@ Flask (Python)
 
 If you use the MaizeGDB Pangenome Viewer in your research, please cite:
 
-> [Citation placeholder — add paper reference when available]
+> [Authors]. Visualizing and integrating linear and graph pangenomes at the Maize Genetics and Genomics Database. *bioRxiv* (2026). https://www.biorxiv.org/content/10.64898/2026.08.31.748368v1.full (preprint; the published version will replace this)
 >
 > Software archive: [Zenodo DOI for this release]
 
