@@ -264,7 +264,7 @@ Issues and pull requests are welcome at [https://github.com/Maize-Genetics-and-G
 
 ## License
 
-[License placeholder]
+This software was developed by employees of the U.S. Department of Agriculture, Agricultural Research Service (USDA-ARS) as part of their official duties. It is a work of the U.S. Government and is not subject to copyright protection in the United States (17 U.S.C. § 105); it is in the public domain. Outside the United States, the work is dedicated to the public domain worldwide under the [CC0 1.0 Universal public domain dedication](https://creativecommons.org/publicdomain/zero/1.0/). It is provided "as is", without warranty of any kind. If you use it, please cite it (see Citation).
 
 ---
 
