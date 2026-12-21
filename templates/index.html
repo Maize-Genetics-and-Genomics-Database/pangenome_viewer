@@ -370,7 +370,7 @@
     /* Plotly iframe — taller to show full figure, no bottom gap */
     iframe[id^="plotly-iframe-"] {
       height: 500px;
-      margin-bottom: 0;
+      margin-bottom: -60px;  /* ← adjust this to close/open gap to JBrowse */
       padding-bottom: 0;
     }
 
@@ -951,7 +951,7 @@
         <div class="query-panel" id="panel-coords">
           <div class="field-group">
             <label>Genomic coordinates <span class="required">*</span></label>
-            <span class="hint">Span must be ≤ 10,000 bp</span>
+            <span class="hint">Span must be ≤ 50,000 bp</span>
             <div class="coord-row">
               <input type="text" id="coord-chr"   placeholder="chr1"      spellcheck="false">
               <input type="text" id="coord-start" placeholder="Start"     spellcheck="false">
@@ -1019,8 +1019,8 @@
           <div class="faq-section">
             <h3>How do I run a query?</h3>
             <ul>
-              <li><strong>Gene model ID:</strong> Enter a maize gene model ID (e.g. <code>Zm00001eb020860</code>) in the Gene model ID field. The tool will automatically resolve genomic coordinates.</li>
-              <li><strong>Genomic coordinates:</strong> Enter a chromosome ID (e.g. <code>chr1</code>), start, and stop position. Coordinate spans must be ≤ 10,000 bp.</li>
+              <li><strong>Gene model ID:</strong> Enter a B73 v5 gene model ID (e.g. <code>Zm00001eb020860</code>) in the Gene model ID field. Gene models of any length can be queried. The tool resolves the gene's B73 coordinates and fills them into the Coordinates tab, so you can widen the window and rerun without retyping them.</li>
+              <li><strong>Genomic coordinates:</strong> Enter a chromosome ID (e.g. <code>chr1</code>), start, and stop position in B73 v5 coordinates (1-based and inclusive, as in the v5 GFF3). Coordinate spans must be ≤ 50,000 bp.</li>
               <li>Select a pangenome, then click <strong>Run pangenome</strong> to generate the visualization.</li>
             </ul>
           </div>
@@ -1032,25 +1032,28 @@
             of the sorted, full graph pangenome. Where present, the merged CDSs and UTRs in the subgraph space are also shown.</li>
               <li><strong>Interactive Plotly-rendered untangled graph
             pangenome:</strong> An interactive visualization of the
-            pangnome graph shown in the odgi view, except untangled,
+            pangenome graph shown in the odgi view, except untangled,
             which deconvolutes paths relative to the reference. <i>odgi
             untangle</i> segments paths into linear segments by breaking
             these segments where the paths loop back on themselves. This
             makes it easier to refer the paths to the linear reference
             genome. Note that this deconvolution generates a graph
             pangenome image that can differ from the odgi "tangled"
-            image. In this view, all genomes (or paths) are shown, but
-            those that have missing data due to deletions or other
-            reasons are left blank. 
+            image. In this view, all genomes (or paths) are shown. A
+            deletion appears as a gap within a genome's bar; where a genome
+            has no path in the extracted subgraph at all, the region is
+            shaded orange and labeled "No path data" (see <em>What do the
+            orange regions mean?</em> below). 
                <ul>
 		<li>Alignment blocks between the reference (bottom)
             and full pangenome shows insertions relative to the
             reference genome. This alignment is useful when comparing
-            the Plotly pangenome graph with the JBrowse view of the
+            the Plotly pangenome graph with the Jbrowse view of the
             reference genome below it. </li>
 		<li>Where present, the merged CDSs and UTRs in the subgraph space are also shown.</li>
                 <li>Users can click on any of the genome bars in the Plotly subgraph to navigate to the JBrowse instance of that section of the genome, where available. The bars are subdivided into alignment blocks; clicking a specific block will take the user to a highlighted region in that genome's JBrowse that approximates that block in the Plotly subgraph.</li>
                 <li>Genome bars with black hatching indicate regions of inversion relative to the reference genome.</li>
+                <li>The percentage next to each genome name is the share of the B73 gene's coding sequence (CDS) that lies on graph nodes shared by that genome's path, i.e. identical sequence. Diverged alleles score lower, so this is a lower bound on similarity, not a presence/absence call. A genome with no path in the subgraph scores 0%.</li>
                 <li>Below the Plotly subgraph view is a scale that shows the local pangenome coordinates at the top vs the reference genomic coordinates at the bottom. This functionality connects the graph pangenome to the linear reference genome coordinates for direct analyses of gene models or other regions of interest.</li>
                </ul>
 </li>
@@ -1060,19 +1063,32 @@
             reference gene model annotation, snpEff-predicted
             high/moderate effects on nearby gene models, transposable
             element annotations, and unmethylated regions (UMRs).</li>
-              <li><strong>Statistics tab:</strong> The Statistics tab includes a number of statistics that users of graph pangenomes might find useful, such as the number of nodes, the number of edges, the number of haplotype (i.e. genome) paths, as well as bar charts for mean node degree for each genome and mean path depth. Below this is a visualization of variants in each genome within the selected locus.</li>
+              <li><strong>Statistics tab:</strong> The Statistics tab includes a number of statistics that users of graph pangenomes might find useful, such as the number of nodes, the number of edges, the number of haplotype (i.e. genome) paths, as well as bar charts for mean node degree for each genome and mean path depth. Below this is a visualization of variants in each genome within the selected locus, called with <i>vg deconstruct -a</i> (which includes variants nested inside larger structural variants) and reported in B73 v5 chromosome coordinates. In this panel, an orange column marks a genome with no path in the subgraph, and a lighter orange tile marks a site that a genome's path does not cross ("No call (.)"). A genome without a path is never shown as matching the reference.</li>
    
             </ul>
           </div>
 
           <div class="faq-section">
+            <h3>What do the orange regions mean?</h3>
+            <p>Orange marks <strong>missing data, not a deletion</strong>. It appears where a genome has no path in the subgraph extracted for your query: as "No path data" bars in the interactive Plotly view, as a background band in the untangle plot, and as an orange column in the VCF panel of the Statistics tab. A deletion, by contrast, is a gap within a genome's bar.</p>
+            <p>A genome can lack a path for several reasons, which the tool does not distinguish:</p>
+            <ul>
+              <li><strong>The sequence is absent</strong> from that genome (true presence/absence variation).</li>
+              <li><strong>The sequence is present but was not aligned to B73</strong> when the pangenome graph was built, for example in diverged or transposon-rich regions. It may still be found by other methods, such as the AnchorWave alignments shown in JBrowse 2 or the MaizeGDB pan-gene sets.</li>
+              <li><strong>The sequence is elsewhere in that genome,</strong> for example moved to another chromosome. The graph is built one chromosome at a time, so such copies cannot appear in this view.</li>
+              <li><strong>The genome's path lies just outside the window.</strong> If only some genomes are found, the tool automatically retries with 5 kb of flanking sequence on each side and notes the padding used; you can also widen the window yourself in the Coordinates tab.</li>
+            </ul>
+            <p>To check a specific genome, click its bar or use JBrowse 2 to view the locus in that genome's assembly and its alignment to B73.</p>
+          </div>
+
+          <div class="faq-section">
             <h3>Why isn't my region showing up?</h3>
             <ul>
-              <li><strong>Complex structural region:</strong> In some complex genomic regions near large indels, transposon clusters, or high divergence sequence, only the reference path exists, and therefore a pangenomic image can't be generated. Please cross-reference your locus in MaizeGDB JBrowse or JBrowse2 instances <a href="https://maizegdb.org/genomebrowser" target="_blank" rel="noopener">here</a>, or if you've entered a gene model, check its pan-gene status at the MaizeGDB pan-gene center <a href="https://maizegdb.org/pan_gene_center/pan_gene" target="_blank" rel="noopener">here</a>.</li>
+              <li><strong>Only B73 has a path at this locus:</strong> No other NAM genome has a path through the requested window in the graph, so a pangenome image can't be generated. The sequence may be absent from those genomes, or present but not aligned to B73 when the graph was built (for example in transposon-rich or highly diverged sequence). Try a wider window in the Coordinates tab (a gene model query fills in its coordinates there), cross-reference the locus in MaizeGDB JBrowse 2 <a href="https://maizegdb.org/genomebrowser" target="_blank" rel="noopener">here</a>, or, if you entered a gene model, check its pan-gene status at the MaizeGDB pan-gene center <a href="https://maizegdb.org/pan_gene_center/pan_gene" target="_blank" rel="noopener">here</a>.</li>
               <li><strong>No variant data shown in the Statistics panel:</strong> There are two reasons this can happen:
 <ul>
 <li>No variants detected: All haplotypes in the pangenome graph are identical to the reference in this region. This can occur in highly conserved genes or regions under strong purifying selection.</li>
-<li>Region too structurally complex for variant calling: The tool uses vg deconstruct to call variants by deconstructing the pangenome graph against the reference path. In regions with extreme structural variation — such as large presence/absence variants, highly diverged sequences, or transposable element clusters — vg deconstruct may not be able to resolve variants. This does not mean the region is absent of pangenomic data or variants; it means the structural differences are too complex to represent as simple SNPs, insertions, or deletions relative to the reference. Sometimes zooming into a less complex region in the subgraph and then re-running the analysis (see 4.b in the image above) will generate a vcf for the zoomed region. </li> 
+<li>Region too structurally complex for variant calling: The tool uses vg deconstruct to call variants by deconstructing the pangenome graph against the reference path, including nested variants. In regions with extreme structural variation — such as large presence/absence variants, highly diverged sequences, or transposable element clusters — vg deconstruct may still not be able to resolve variants, or only one or two genomes may have a path through the locus. This does not mean the region is absent of pangenomic data or variants; it means the structural differences are too complex to represent as simple SNPs, insertions, or deletions relative to the reference. Sometimes zooming into a less complex region in the subgraph and then re-running the analysis (see 4.b in the image above) will generate a vcf for the zoomed region. </li> 
 </li>
 </ul>
 In either case, the other panels (the odgi image, the interactive Plotly view, and the depth/degree statistics) will still reflect the pangenome structure of the region. </li>
@@ -1083,11 +1099,11 @@ In either case, the other panels (the odgi image, the interactive Plotly view, a
             <h3>What files can I download?</h3>
             <ul>
               <li><strong>odgi pangenome PNG image:</strong> The odgi
-            pangenome image can be downloaded individually using the download button abovel.</li>
+            pangenome image can be downloaded individually using the download button above.</li>
               <li><strong>GFA graph:</strong> The pangenome graph in
             GFA (Graphical Fragment Assembly) format, suitable for use
 	    with other graph genome tools.</li>
-	    <li><strong>untanlged view:</strong> The interactive
+	    <li><strong>Untangled view:</strong> The interactive
             Plotly html can be downloaded from this button.</li>
  	    <li><strong>Statistics tab outputs:</strong> All images and data for the statistics outputs are downloadable.</li>
             </ul>
@@ -1100,19 +1116,19 @@ In either case, the other panels (the odgi image, the interactive Plotly view, a
 
           <div class="faq-section">
             <h3>How long does a query take?</h3>
-            <p>Most gene model queries complete in 30–120 seconds depending on gene size and server load. Coordinate queries over smaller regions are typically faster. The loading indicator shows elapsed time while the job runs.</p>
+            <p>Most queries complete in under a minute; in our benchmark of 160 gene models, the median was 13–18 seconds, depending on gene size and server load. Very long gene models take longer: the longest B73 v5 model (Zm00001eb334630, 751 kb) takes about 7–10 minutes. The loading indicator shows elapsed time while the job runs, and the page waits up to 15 minutes for a result.</p>
           </div>
 
           <div class="faq-section">
             <h3>How do I cite this tool?</h3>
-            <p>[Citation details to be added upon publication.]</p>
+            <p>Until the paper is published, please cite the preprint: [Authors]. Visualizing and integrating linear and graph pangenomes at the Maize Genetics and Genomics Database. <i>bioRxiv</i> (2026). <a href="https://www.biorxiv.org/content/10.64898/2026.08.31.748368v1.full" target="_blank" rel="noopener">https://www.biorxiv.org/content/10.64898/2026.08.31.748368v1.full</a></p>
           </div>
 
           <div class="faq-section">
             <h3>Acknowledgements</h3>
             <div class="faq-ack">
-              <p>This tool was developed with AI coding assistance from <strong>Claude</strong> (Anthropic, San Francisco, CA). Claude was used to assist with the development of the Flask and Docker setup, Plotly, the HTML interface, and debugging. All code was reviewed and verified by the authors.</p>
-              <p style="margin-top:8px">Anthropic. (2026). Claude (claude-sonnet-4-6) [Large language model]. <a href="https://www.anthropic.com" target="_blank" rel="noopener">https://www.anthropic.com</a></p>
+              <p>This tool was developed with AI coding assistance from <strong>Claude</strong> (Anthropic, San Francisco, CA). Claude was used to assist with the development of the Flask and Docker setup, Plotly, the HTML interface, and debugging, as well as with the validation and benchmarking analyses and the documentation. All code, analyses and text were reviewed and verified by the authors.</p>
+              <p style="margin-top:8px">Anthropic. (2026). Claude (claude-sonnet-4-6, claude-sonnet-5-5, claude-opus-5-5) [Large language models]. <a href="https://www.anthropic.com" target="_blank" rel="noopener">https://www.anthropic.com</a></p>
             </div>
           </div>
 
@@ -1325,6 +1341,8 @@ In either case, the other panels (the odgi image, the interactive Plotly view, a
 
     const mainSrc     = OUTPUT_DIR + prefix + '_sorted.png';
     const gfaSrc      = OUTPUT_DIR + prefix + '.gfa';
+    const faSrc       = OUTPUT_DIR + prefix + '.fa';
+    const cdsSrc      = OUTPUT_DIR + prefix + '_cds_coverage.tsv';
     const stackW      = (stackWidth || TARGET_DISPLAY_WIDTH) + 'px';
 
     const locusText = qtype === 'gene'
@@ -1337,12 +1355,13 @@ In either case, the other panels (the odgi image, the interactive Plotly view, a
         '<div style="padding:32px 24px;text-align:center;color:var(--text-muted,#aaa)">'
         + '<div style="font-size:2rem;margin-bottom:12px">&#9888;</div>'
         + '<div style="font-size:1.05rem;font-weight:600;margin-bottom:8px;color:var(--text,#eee)">'
-        + 'Complex structural region</div>'
+        + 'Only B73 has a path at this locus</div>'
         + '<div style="max-width:520px;margin:0 auto;line-height:1.6">'
-        + 'The pangenome graph for <strong>' + locusText + '</strong> could not be rendered '
-        + 'because this region contains extreme structural variation — the extracted subgraph '
-        + 'contains only the reference path. This typically occurs near large indels, '
-        + 'transposable element clusters, or highly diverged sequences in the other genomes.'
+        + 'No other NAM genome has a path through <strong>' + locusText + '</strong> in the graph. '
+        + 'The sequence may be absent from those genomes, or present but not aligned to B73 when the graph was built. '
+        + 'Try a wider window in the Coordinates tab, or check the AnchorWave alignments in '
+        + '<a href="https://maizegdb.org/genomebrowser" target="_blank" rel="noopener">JBrowse 2</a> '
+        + 'and the gene\'s <a href="https://maizegdb.org/pan_gene_center/pan_gene" target="_blank" rel="noopener">pan-gene status</a>.'
         + '</div>'
         + '</div>';
       return '<div class="results-band"><h2>Results</h2>'
@@ -1428,6 +1447,13 @@ In either case, the other panels (the odgi image, the interactive Plotly view, a
          +   '<div class="meta-chips">' + metaHTML + '</div>'
          +   '<button class="btn-share" title="Copy shareable link" data-shareurl="' + shareURL.replace(/"/g, '&quot;') + '" onclick="copyShareURL(this.dataset.shareurl)">&#128279; Share link</button>'
          + '</div>'
+         + (data.padding
+             ? '<div class="padding-note" style="margin:10px 0;padding:8px 12px;border-left:4px solid #DAA520;background:#fff8e1;font-size:0.9em">'
+               + 'The requested window was widened by ' + data.padding.pad_bp.toLocaleString() + ' bp on each side so that more genomes could be shown ('
+               + data.padding.genomes_exact + ' of ' + data.padding.genomes_expected + ' genomes had a path in the exact window; '
+               + data.padding.genomes_padded + ' now do). Genomes that show only the flanking sequence do not share the gene with B73 here: '
+               + 'see the CDS coverage download for the percentage of each gene covered.</div>'
+             : '')
          + '<div class="inner-tabs-bar" id="inner-tabs-' + prefix + '">'
          +   '<button class="inner-tab-btn active" data-tab="main"  onclick="' + tabFn + '">Pangenome View</button>'
          +   '<button class="inner-tab-btn"         data-tab="stats" onclick="' + tabFn + '">&#128202; Statistics</button>'
@@ -1436,7 +1462,9 @@ In either case, the other panels (the odgi image, the interactive Plotly view, a
          +   '<div class="section-label" style="margin-top:14px"><h3>Pangenome visualization</h3></div>'
          +   '<div class="download-row">'
          +     '<a class="btn-download" href="' + mainSrc    + '" download="pangenome_graph.png">&#11015; Pangenome graph</a>'
-         +     '<a class="btn-download" href="' + gfaSrc     + '" download="graph.gfa">&#11015; GFA graph</a>'
+         +     (data.gfa ? '<a class="btn-download" href="' + gfaSrc + '" download="graph.gfa">&#11015; GFA graph</a>' : '')
+         +     (data.fasta ? '<a class="btn-download" href="' + faSrc + '" download="haplotypes.fa">&#11015; FASTA</a>' : '')
+         +     (data.cds_coverage ? '<a class="btn-download" href="' + cdsSrc + '" download="cds_coverage.tsv" title="Per-genome % of B73 CDS covered, for comparison with pan-gene data">&#11015; CDS coverage</a>' : '')
          +     '<a class="btn-download" href="' + plotlySrc  + '" download="untangled_pangenome_view.html">&#11015; Untangled view</a>'
          +     '<button class="btn-download" style="cursor:pointer;border:none" '
          +       'data-prefix="' + prefix + '" '
@@ -1458,7 +1486,7 @@ In either case, the other panels (the odgi image, the interactive Plotly view, a
          +       '<button class="btn-zoom-run" id="zoom-btn-' + prefix.replace(/[^A-Za-z0-9]/g,'-') + '" style="display:none" onclick="runZoomDrill(this)">'
          +         '&#9654; Go to zoomed region'
          +       '</button>'
-         +       '<span class="zoom-drill-hint">\u2264 10,000 bp \u2014 updates JBrowse and pre-fills coordinates</span>'
+         +       '<span class="zoom-drill-hint">\u2264 50,000 bp \u2014 updates JBrowse and pre-fills coordinates</span>'
          +     '</div>'
          +     pangenomePlotlyHTML
          +     jbrowseHTML
@@ -1522,7 +1550,7 @@ In either case, the other panels (the odgi image, the interactive Plotly view, a
     // Collect all available file paths for this job
     var files = [];
     var keys = ['main_png','gfa','plotly_html','stats_png','stats_tsv',
-                'degree_tsv','depth_tsv','presence_tsv','vcf'];
+                'degree_tsv','depth_tsv','presence_tsv','vcf','fasta','cds_coverage'];
     keys.forEach(function(k) { if (data[k]) files.push(data[k]); });
     if (files.length === 0) { alert('No files available to download.'); return; }
 
@@ -1711,7 +1739,7 @@ In either case, the other panels (the odgi image, the interactive Plotly view, a
       if (!chr || isNaN(start) || isNaN(stop)) { showError('Please enter chromosome, start, and stop.'); return; }
       if (!chr.startsWith('chr'))              { showError('Chromosome should start with "chr".'); return; }
       if (stop <= start)                       { showError('Stop must be greater than start.'); return; }
-      if (stop - start > 10000)                { showError('Coordinate span must be ≤ 10,000 bp.'); return; }
+      if (stop - start > 50000)                { showError('Coordinate span must be ≤ 50,000 bp.'); return; }
       launchJob({ pangenome, refGenome: REF_GENOME, queryType: 'coords', chr, start, stop });
     }
   }
@@ -1730,22 +1758,28 @@ In either case, the other panels (the odgi image, the interactive Plotly view, a
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params)
     })
-    .then(r => {
-      if (!r.ok) throw new Error('Server error: ' + r.status);
-      return r.json();
-    })
+    .then(r => r.json()
+      .catch(() => ({ error: 'The server returned an unexpected response (status ' + r.status + ').' }))
+      .then(d => { if (!r.ok && !d.error) d.error = 'The server returned status ' + r.status + '.'; return d; }))
     .then(data => {
       if (data.error) {
         document.getElementById('loading-overlay').classList.remove('visible');
-        showError('Server error: ' + data.error);
+        showError(data.error);
         return;
+      }
+      // A gene query returns its B73 coordinates: copy them into the Coordinates boxes so the
+      // user can switch tabs, widen the window (add padding) and rerun without retyping
+      if (params.queryType === 'gene' && data.chr && data.start && data.stop) {
+        document.getElementById('coord-chr').value   = data.chr;
+        document.getElementById('coord-start').value = data.start;
+        document.getElementById('coord-stop').value  = data.stop;
       }
       // Step 2: Poll check_status until done or failed
       pollJob(data, params);
     })
     .catch(err => {
       document.getElementById('loading-overlay').classList.remove('visible');
-      showError('Failed to contact server: ' + err.message + '. Check that run_job is reachable.');
+      showError('Could not reach the server (' + err.message + '). Please try again in a moment.');
     });
   }
 
@@ -1753,7 +1787,7 @@ In either case, the other panels (the odgi image, the interactive Plotly view, a
     const jobid = jobData.jobid;
     let elapsed = 0;
     const POLL_INTERVAL = 3000;   // ms between polls
-    const MAX_WAIT      = 300000; // 5 minutes before giving up
+    const MAX_WAIT      = 900000;  // 15 minutes before the page stops waiting (the longest B73 gene takes about 10)
 
     const timer = setInterval(() => {
       elapsed += POLL_INTERVAL;
@@ -1777,12 +1811,15 @@ In either case, the other panels (the odgi image, the interactive Plotly view, a
             // Update loading message with elapsed time
             const secs = Math.round(elapsed / 1000);
             const el = document.querySelector('.loading-sub');
-            if (el) el.textContent = `Running… ${secs}s elapsed. Please wait.`;
+            const t = secs < 120 ? `${secs}s` : `${Math.floor(secs / 60)} min ${secs % 60}s`;
+            if (el) el.textContent = secs < 300
+              ? `Running… ${t} elapsed. Please wait.`
+              : `Running… ${t} elapsed. Large loci can take several minutes; please keep this page open.`;
 
             if (elapsed >= MAX_WAIT) {
               clearInterval(timer);
               document.getElementById('loading-overlay').classList.remove('visible');
-              showError('Job timed out after 5 minutes. Check the server log.');
+              showError('Stopped waiting after 15 minutes. The locus may be too large; try a smaller region in the Coordinates tab.');
             }
             return;
           }
@@ -2009,9 +2046,9 @@ function buildLegendHTML(names, heightPx) {
                     + '  (' + span.toLocaleString() + ' bp)';
     bar.classList.add('visible');
 
-    if (span > 10000) {
+    if (span > 50000) {
       btn.style.display = 'none';
-      lbl.title = 'Span exceeds 10,000 bp limit — zoom out';
+      lbl.title = 'Span exceeds 50,000 bp limit — zoom out';
     } else {
       btn.dataset.chr    = d.chr;
       btn.dataset.start  = d.b73_start;
