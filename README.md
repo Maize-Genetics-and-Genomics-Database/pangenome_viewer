@@ -243,7 +243,7 @@ If you use the MaizeGDB Pangenome Viewer in your research, please cite:
 
 > [Authors]. Visualizing and integrating linear and graph pangenomes at the Maize Genetics and Genomics Database. *bioRxiv* (2026). https://www.biorxiv.org/content/10.64898/2026.08.31.748368v1.full (preprint; the published version will replace this)
 >
-> Software archive: [Zenodo DOI for this release]
+> Software archive: 10.5281/zenodo.25536468
 
 The following tools underpin this resource:
 
