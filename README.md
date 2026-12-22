@@ -76,7 +76,7 @@ CHR_DIR=/path/to/chr_dir OUT_DIR=/path/to/graphs CACTUS_SIF=/path/to/cactus_v3.1
     sbatch 03_cactus_pangenome.sbatch                               # one SLURM task per chromosome (~49 h each)
 ```
 
-Whole-genome alignments and synteny tracks for the MaizeGDB JBrowse 2 browsers are documented separately in the [MaizeGDB JBrowse 2 repository]([JBROWSE2_REPO_URL]).
+Whole-genome alignments and synteny tracks for the MaizeGDB JBrowse 2 browsers are documented separately in the [MaizeGDB JBrowse 2 repository](https://github.com/Maize-Genetics-and-Genomics-Database/mgdb_jbrowse2).
 
 ---
 
@@ -149,7 +149,7 @@ The tool will be available at `http://localhost:5000`.
 
 ### Test dataset
 
-The [`test_data/`](test_data/) folder holds a small version of the NAM pangenome (B73 chr8:0–500,000 with all 26 genomes) for checking a deployment without downloading the full graph. Point the data mount at it (`-v $PWD/test_data:/data/work`) and run the three test genes, `Zm00001eb332150`, `Zm00001eb332160` and `[third gene ID]`; expected outputs are in `test_data/expected/`. See [`test_data/README.md`](test_data/README.md). The test data were cut from the full graph with `scripts/make_test_data.sh`.
+The [`test_data/`](test_data/) folder holds a small version of the NAM pangenome (B73 chr8:0–500,000 with all 26 genomes) for checking a deployment without downloading the full graph. Point the data mount at it (`-v $PWD/test_data:/data/work`) and run the three test genes, `Zm00001eb332150`, `Zm00001eb332160` and `Zm00001eb332170`; expected outputs are in `test_data/expected/`. See [`test_data/README.md`](test_data/README.md). The test data were cut from the full graph with `scripts/make_test_data.sh`.
 
 ### NAM graph files
 
@@ -167,7 +167,7 @@ for n in $(seq 1 10); do
 done'
 ```
 
-This takes [time] per chromosome. Then build the contig offset table (step 3 above).
+This only needs to be done once; larger chromosomes take longer. Then build the contig offset table (step 3 above).
 
 ### Environment variables
 
@@ -241,7 +241,7 @@ Flask (Python)
 
 If you use the MaizeGDB Pangenome Viewer in your research, please cite:
 
-> [Authors]. Visualizing and integrating linear and graph pangenomes at the Maize Genetics and Genomics Database. *bioRxiv* (2026). https://www.biorxiv.org/content/10.64898/2026.08.31.748368v1.full (preprint; the published version will replace this)
+> John L. Portwood II, Ethalinda K. Cannon,  Olivia C. Haley, Laura E. Tibbs-Cortes, Carson M. Andorf, and Margaret R. Woodhouse. Visualizing and integrating linear and graph pangenomes at the Maize Genetics and Genomics Database. *bioRxiv* (2026). https://www.biorxiv.org/content/10.64898/2026.08.31.748368v1.full (preprint; the published version will replace this)
 >
 > Software archive: 10.5281/zenodo.25536468
 
