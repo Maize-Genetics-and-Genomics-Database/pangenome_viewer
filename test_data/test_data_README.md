@@ -31,7 +31,7 @@ The test region contains three B73 v5 gene models. Run each in the **Gene Model*
 | --- | --- | --- |
 | 1 | Gene Model | `Zm00001eb332150` |
 | 2 | Gene Model | `Zm00001eb332160` |
-| 3 | Gene Model | `[Zm00001eb33?270: CONFIRM ID]` |
+| 3 | Gene Model | `Zm00001eb332170` |
 | 4 | Coordinates | `chr8 363449 365187` |
 
 Queries 2 and 4 are the examples used in the main README. A gene query also fills the Coordinates tab with that gene's B73 coordinates, so you can widen the window and rerun.
