@@ -44,5 +44,3 @@ md5sum *.vcf *untangle*.tsv *stats*.tsv    # compare with expected/expected.md5
 ```
 
 Images and the interactive HTML can differ in small rendering details between systems, so they are not checksummed; open them and compare by eye with the screenshots in `expected/`.
-
-[CHECK BEFORE PUBLISHING: run one gene on both the test graph and the full graph and confirm that the VCF positions and the list of genomes match.]
