@@ -1,0 +1,21 @@
+##fileformat=VCFv4.2
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##INFO=<ID=CONFLICT,Number=.,Type=String,Description="Sample names for which there are multiple paths in the graph with conflicting alleles">
+##INFO=<ID=AC,Number=A,Type=Integer,Description="Total number of alternate alleles in called genotypes">
+##INFO=<ID=AF,Number=A,Type=Float,Description="Estimated allele frequency in the range (0,1]">
+##INFO=<ID=NS,Number=1,Type=Integer,Description="Number of samples with data">
+##INFO=<ID=AN,Number=1,Type=Integer,Description="Total number of alleles in called genotypes">
+##INFO=<ID=LV,Number=1,Type=Integer,Description="Level in the snarl tree (0=top level)">
+##INFO=<ID=PS,Number=1,Type=String,Description="ID of variant corresponding to parent snarl">
+##INFO=<ID=AT,Number=R,Type=String,Description="Allele Traversal as path in graph">
+##contig=<ID=B73#0#chr8:263230-266417,length=3187>
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	B97	CML103	CML228	CML247	CML277	CML322	CML333	CML52	CML69	HP301	Il14H	Ki11	Ki3	Ky21	M162W	M37W	Mo18W	Ms71	NC350	NC358	Oh43	Oh7B	P39	Tx303	Tzi8
+B73#0#chr8:263230-266417	498	>12876>12878	TCCGTGTTG	T	60	.	AC=1;AF=0.04;AN=25;AT=>12876>12877>12878,>12876>12878;NS=25;LV=0	GT	0	0	0	0	0	0	0	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+B73#0#chr8:263230-266417	524	>12878>12880	G	GA	60	.	AC=1;AF=0.04;AN=25;AT=>12878>12880,>12878>12879>12880;NS=25;LV=0	GT	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0	0	0	0	0
+B73#0#chr8:263230-266417	1034	>12880>12883	C	T	60	.	AC=1;AF=0.04;AN=25;AT=>12880>12881>12883,>12880>12882>12883;NS=25;LV=0	GT	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+B73#0#chr8:263230-266417	1552	>12883>12887	TT	TA,TAA,T	60	.	AC=21,1,1;AF=0.84,0.04,0.04;AN=25;AT=>12883>12884>12887,>12883>12886>12887,>12883>12885>12886>12887,>12883>12887;NS=25;LV=0	GT	1	2	1	3	1	1	0	1	1	1	1	1	1	1	1	1	1	0	1	1	1	1	1	1	1
+B73#0#chr8:263230-266417	2172	>12887>12890	T	G	60	.	AC=1;AF=0.04;AN=25;AT=>12887>12888>12890,>12887>12889>12890;NS=25;LV=0	GT	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0	0	0	0	0	0	0	0
+B73#0#chr8:263230-266417	2693	>12890>12893	A	G	60	.	AC=1;AF=0.04;AN=25;AT=>12890>12891>12893,>12890>12892>12893;NS=25;LV=0	GT	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+B73#0#chr8:263230-266417	2784	>12893>12896	G	T	60	.	AC=2;AF=0.08;AN=25;AT=>12893>12894>12896,>12893>12895>12896;NS=25;LV=0	GT	0	1	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+B73#0#chr8:263230-266417	3084	>12896>12898	C	CATTA	60	.	AC=1;AF=0.04;AN=25;AT=>12896>12898,>12896>12897>12898;NS=25;LV=0	GT	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0	0	0	0	0	0	0	0
+B73#0#chr8:263230-266417	3091	>12898>12900	A	ATTGT	60	.	AC=1;AF=0.04;AN=25;AT=>12898>12900,>12898>12899>12900;NS=25;LV=0	GT	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0	0	0	0	0
